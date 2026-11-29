@@ -48,3 +48,12 @@ class DocumentAckRole(models.Model):
         help="What this group has to know, and the legal basis for it.",
     )
     active = fields.Boolean(default=True)
+
+    _sql_constraints = [
+        (
+            "code_uniq",
+            "UNIQUE(code)",
+            "En personalgrupp kan bara finnas en gång per kod. "
+            "Branschroller seedas i sin branschmodul, inte i basen.",
+        ),
+    ]
