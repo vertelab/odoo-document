@@ -2,16 +2,26 @@
 <odoo>
     <data noupdate="0">
 
-        <!-- An acknowledgement is personal data. A manager may read and write
-             within the company; an ordinary employee sees only their own.
-             Without the second rule every employee could read everyone else's
-             record — the hole hr_lunch had. -->
+        <!-- An acknowledgement is personal data. An ordinary employee sees
+             only their own; a manager sees the company.
+
+             ⚠ The two rules must NOT share a group. Odoo ORs the domains of
+             all rules that apply to a user, so a company-wide rule granted to
+             base.group_user WIDENS the own-records rule instead of narrowing
+             it — every employee could read everyone's acknowledgement. The
+             first version of this file made exactly that mistake; the comment
+             claimed the opposite of what the rules did.
+
+             So: the company rule belongs to hr.group_hr_manager, and the
+             own-records rule to base.group_user. A manager holds both groups,
+             gets both rules, and the OR is then correct — they see their own
+             plus the company's. An ordinary employee holds only the second. -->
 
         <record id="rule_document_acknowledgement_company" model="ir.rule">
-            <field name="name">Document acknowledgement: multi-company</field>
+            <field name="name">Document acknowledgement: company-wide for managers</field>
             <field name="model_id" ref="model_document_acknowledgement"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+            <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
         </record>
 
         <record id="rule_document_acknowledgement_own" model="ir.rule">
