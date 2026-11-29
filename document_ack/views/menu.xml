@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Under the HR root, not a configuration submenu: acknowledgements are
+         day-to-day work for a manager, not a setting. hr has no
+         menu_hr_configuration in 18.0 — the root is the only stable anchor. -->
+
+    <menuitem id="menu_document_ack_root"
+              name="Kvitteringar"
+              parent="hr.menu_hr_root"
+              sequence="90"/>
+
+    <menuitem id="menu_document_acknowledgement"
+              name="Kvitteringar"
+              parent="menu_document_ack_root"
+              action="action_document_acknowledgement"
+              sequence="10"/>
+
+    <menuitem id="menu_document_ack_role"
+              name="Personalgrupper"
+              parent="menu_document_ack_root"
+              action="action_document_ack_role"
+              sequence="20"/>
+
+</odoo>

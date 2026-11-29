@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- Only the two roles that mean the same thing in every business.
+             Trade roles belong to the trade module: a construction firm has
+             no "serving manager", a restaurant has no "Bas-U".
+
+             noupdate="0" on purpose — these are candidates for moving into a
+             trade module later, and noupdate="1" would lodge them in the
+             customer's database where they could not be retired. -->
+
+        <record id="role_all_staff" model="document.ack.role">
+            <field name="name">All personal</field>
+            <field name="code">all_staff</field>
+            <field name="sequence">10</field>
+            <field name="description">Alla som arbetar i verksamheten, inklusive timanställda och extrapersonal.</field>
+        </record>
+
+        <record id="role_management" model="document.ack.role">
+            <field name="name">Ledning</field>
+            <field name="code">management</field>
+            <field name="sequence">20</field>
+            <field name="description">Den som bär ansvaret för verksamheten och för att kraven är uppfyllda.</field>
+        </record>
+
+    </data>
+</odoo>

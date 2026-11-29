@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_document_ack_role_user,document.ack.role user,model_document_ack_role,base.group_user,1,0,0,0
+access_document_ack_role_manager,document.ack.role manager,model_document_ack_role,hr.group_hr_manager,1,1,1,1
+access_document_acknowledgement_user,document.acknowledgement user,model_document_acknowledgement,base.group_user,1,1,1,0
+access_document_acknowledgement_manager,document.acknowledgement manager,model_document_acknowledgement,hr.group_hr_manager,1,1,1,1

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════ -->
+    <!-- Acknowledgement                                       -->
+    <!-- ══════════════════════════════════════════════════════ -->
+
+    <record id="view_document_acknowledgement_list" model="ir.ui.view">
+        <field name="name">document.acknowledgement.list</field>
+        <field name="model">document.acknowledgement</field>
+        <field name="arch" type="xml">
+            <list string="Acknowledgements" decoration-danger="is_stale">
+                <field name="employee_id"/>
+                <field name="department_id" optional="show"/>
+                <field name="res_name"/>
+                <field name="res_model" optional="hide"/>
+                <field name="version"/>
+                <field name="current_version" optional="hide"/>
+                <field name="is_stale" widget="boolean_toggle" readonly="1"/>
+                <field name="acknowledged_on"/>
+                <field name="method" optional="show"/>
+                <field name="role_ids" widget="many2many_tags" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_document_acknowledgement_form" model="ir.ui.view">
+        <field name="name">document.acknowledgement.form</field>
+        <field name="model">document.acknowledgement</field>
+        <field name="arch" type="xml">
+            <form string="Acknowledgement">
+                <header>
+                    <button name="action_refresh_to_current" type="object"
+                            string="Kvittera gällande version"
+                            class="btn-primary"
+                            invisible="not is_stale"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not is_stale">
+                        Dokumentet har ändrats sedan kvitteringen. Gällande version är
+                        <field name="current_version" readonly="1" nolabel="1" class="fw-bold"/>.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="source_exists">
+                        Dokumentet finns inte längre. Kvitteringen är kvar som spår.
+                    </div>
+                    <group>
+                        <group string="Vem och vad">
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="res_model"/>
+                            <field name="res_id"/>
+                            <field name="res_name"/>
+                        </group>
+                        <group string="Version">
+                            <field name="version"/>
+                            <field name="version_detail"/>
+                            <field name="current_version"/>
+                            <field name="is_stale"/>
+                            <field name="acknowledged_on"/>
+                        </group>
+                    </group>
+                    <group string="Hur">
+                        <field name="method"/>
+                        <field name="role_ids" widget="many2many_tags"/>
+                        <field name="evidence"/>
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                    </group>
+                    <group string="Anteckning">
+                        <field name="note" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_document_acknowledgement_search" model="ir.ui.view">
+        <field name="name">document.acknowledgement.search</field>
+        <field name="model">document.acknowledgement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="res_name"/>
+                <field name="res_model"/>
+                <filter name="stale" string="Inaktuella" domain="[('is_stale','=',True)]"/>
+                <filter name="current" string="Gällande" domain="[('is_stale','=',False)]"/>
+                <separator/>
+                <filter name="orphaned" string="Dokumentet borta"
+                        domain="[('source_exists','=',False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_employee" string="Anställd"
+                            context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_model" string="Dokumenttyp"
+                            context="{'group_by': 'res_model'}"/>
+                    <filter name="group_department" string="Avdelning"
+                            context="{'group_by': 'department_id'}"/>
+                    <filter name="group_method" string="Metod"
+                            context="{'group_by': 'method'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_document_acknowledgement" model="ir.actions.act_window">
+        <field name="name">Kvitteringar</field>
+        <field name="res_model">document.acknowledgement</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_document_acknowledgement_search"/>
+        <field name="context">{'search_default_stale': 1}</field>
+        <field name="help">Inga kvitteringar ännu. En kvittering registrerar att en person läst en viss version av ett dokument.</field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════ -->
+    <!-- Roles                                                 -->
+    <!-- ══════════════════════════════════════════════════════ -->
+
+    <record id="view_document_ack_role_list" model="ir.ui.view">
+        <field name="name">document.ack.role.list</field>
+        <field name="model">document.ack.role</field>
+        <field name="arch" type="xml">
+            <list string="Roles" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="description"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_document_ack_role" model="ir.actions.act_window">
+        <field name="name">Personalgrupper</field>
+        <field name="res_model">document.ack.role</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>
