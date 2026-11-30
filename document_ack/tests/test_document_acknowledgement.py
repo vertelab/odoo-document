@@ -101,3 +101,62 @@ class TestDocumentAcknowledgement(TransactionCase):
         field = self.Ack._fields["employee_id"]
         self.assertEqual(field.comodel_name, "hr.employee")
         self.assertEqual(field.ondelete, "cascade")
+
+
+@tagged("post_install", "-at_install")
+class TestRoleInheritance(TransactionCase):
+    """Roles come from the job unless the person has their own.
+
+    The point of the automation is that nobody ticks six boxes per employee:
+    the position carries the roles, and an exception is possible.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Role = cls.env["document.ack.role"]
+        cls.all_staff = Role.search([("code", "=", "all_staff")], limit=1)
+        cls.management = Role.search([("code", "=", "management")], limit=1)
+        cls.job = cls.env["hr.job"].create({
+            "name": "Test Position",
+            "ack_role_ids": [(6, 0, cls.all_staff.ids)],
+        })
+
+    def test_employee_without_own_roles_inherits_the_job(self):
+        employee = self.env["hr.employee"].create({
+            "name": "Inheriting", "job_id": self.job.id,
+        })
+        self.assertEqual(
+            employee.ack_effective_role_ids, self.all_staff,
+            "An employee with no roles of their own must get the job's.",
+        )
+
+    def test_own_roles_win_over_the_job(self):
+        employee = self.env["hr.employee"].create({
+            "name": "Exception", "job_id": self.job.id,
+            "ack_role_ids": [(6, 0, self.management.ids)],
+        })
+        self.assertEqual(employee.ack_effective_role_ids, self.management)
+        self.assertEqual(employee.ack_inherited_role_ids, self.all_staff)
+
+    def test_changing_the_job_moves_the_inheriting_employee(self):
+        employee = self.env["hr.employee"].create({
+            "name": "Follows", "job_id": self.job.id,
+        })
+        self.job.ack_role_ids = [(6, 0, self.management.ids)]
+        employee.invalidate_recordset()
+        self.assertEqual(employee.ack_effective_role_ids, self.management)
+
+    def test_changing_the_job_leaves_the_exception_alone(self):
+        employee = self.env["hr.employee"].create({
+            "name": "Stays", "job_id": self.job.id,
+            "ack_role_ids": [(6, 0, self.management.ids)],
+        })
+        self.job.ack_role_ids = [(6, 0, self.all_staff.ids)]
+        employee.invalidate_recordset()
+        self.assertEqual(employee.ack_effective_role_ids, self.management)
+
+    def test_no_job_and_no_roles_means_no_roles(self):
+        employee = self.env["hr.employee"].create({"name": "Unassigned"})
+        self.assertFalse(employee.ack_effective_role_ids)
+        self.assertEqual(employee.ack_due_count, 0)

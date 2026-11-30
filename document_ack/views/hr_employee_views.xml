@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- The Dokument tab shows three counts rather than a list.
+    <!-- Roles are set on the job, not on each person. The employee tab shows
+         what the job gave them and lets an exception be made — an employee
+         with their own roles keeps them, the job fills in for everyone else. -->
 
-         A list of acknowledgements on the employee form answers "what has
-         this person read", which is rarely the question. The question is
-         "is anything outstanding, and how much" — and the answer is three
-         numbers that each open the right filtered list.
-
-         The role assignment itself stays as a tag field: it is the one thing
-         on this tab that is edited rather than read. -->
+    <record id="view_job_form_document_ack" model="ir.ui.view">
+        <field name="name">hr.job.form.document.ack</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Dokument" name="document_ack">
+                    <field name="ack_role_ids" widget="many2many_tags"
+                           options="{'no_create': True}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
 
     <record id="view_employee_form_document_ack" model="ir.ui.view">
         <field name="name">hr.employee.form.document.ack</field>
@@ -20,8 +28,18 @@
                 <page string="Dokument" name="document_acknowledgements">
                     <group>
                         <group string="Personalgrupper">
+                            <field name="job_id" readonly="1" invisible="not job_id"/>
+                            <field name="ack_inherited_role_ids"
+                                   widget="many2many_tags"
+                                   readonly="1"
+                                   invisible="not ack_inherited_role_ids"/>
                             <field name="ack_role_ids" widget="many2many_tags"
-                                   options="{'no_create': True}"/>
+                                   options="{'no_create': True}"
+                                   placeholder="Tomt = ärv från befattningen"/>
+                        </group>
+                        <group string="Gäller">
+                            <field name="ack_effective_role_ids"
+                                   widget="many2many_tags" readonly="1"/>
                         </group>
                     </group>
 

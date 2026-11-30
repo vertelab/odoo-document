@@ -21,6 +21,24 @@
 from odoo import api, fields, models
 
 
+class HrJob(models.Model):
+    """The roles a position carries.
+
+    This is where the automation starts: a job is a role in the business, and
+    a person's job is already on the employee record. Putting the roles here
+    means nobody has to tick six boxes per employee — they tick them once per
+    position.
+    """
+
+    _inherit = "hr.job"
+
+    ack_role_ids = fields.Many2many(
+        "document.ack.role", string="Document roles",
+        help="The staff groups this position belongs to. Employees in the "
+             "position inherit them, unless they have their own.",
+    )
+
+
 class HrEmployee(models.Model):
     """Which acknowledgement groups this person belongs to."""
 
@@ -28,8 +46,22 @@ class HrEmployee(models.Model):
 
     ack_role_ids = fields.Many2many(
         "document.ack.role", string="Document roles",
-        help="Staff groups this person belongs to. Decides which documents "
-             "the coverage query expects an acknowledgement for.",
+        relation="hr_employee_document_ack_role_rel_own",
+        column1="hr_employee_id", column2="document_ack_role_id",
+        help="Roles set on the person directly. Left empty, the roles come "
+             "from the job.",
+    )
+    ack_inherited_role_ids = fields.Many2many(
+        "document.ack.role", string="Inherited from the job",
+        compute="_compute_ack_inherited_role_ids",
+        help="The roles the person's job carries. Read-only: change the job "
+             "to change these.",
+    )
+    ack_effective_role_ids = fields.Many2many(
+        "document.ack.role", string="Effective roles",
+        compute="_compute_ack_effective_role_ids",
+        help="What the coverage query uses: the person's own roles, plus the "
+             "job's when the person has none of their own.",
     )
     acknowledgement_ids = fields.One2many(
         "document.acknowledgement", "employee_id",
@@ -48,6 +80,24 @@ class HrEmployee(models.Model):
              "read once and the document has since moved on.",
     )
 
+    @api.depends("job_id.ack_role_ids")
+    def _compute_ack_inherited_role_ids(self):
+        for employee in self:
+            employee.ack_inherited_role_ids = employee.job_id.ack_role_ids
+
+    @api.depends("ack_role_ids", "job_id.ack_role_ids")
+    def _compute_ack_effective_role_ids(self):
+        """Own roles win over the job's.
+
+        An employee who has been given roles explicitly keeps them even if the
+        job says otherwise — the exception is the point of having both fields.
+        An employee with none inherits the job's.
+        """
+        for employee in self:
+            employee.ack_effective_role_ids = (
+                employee.ack_role_ids or employee.job_id.ack_role_ids
+            )
+
     @api.depends("acknowledgement_ids")
     def _compute_ack_total_count(self):
         for employee in self:
@@ -59,7 +109,7 @@ class HrEmployee(models.Model):
             employee.ack_stale_count = len(
                 employee.acknowledgement_ids.filtered("is_stale"))
 
-    @api.depends("ack_role_ids", "acknowledgement_ids")
+    @api.depends("ack_role_ids", "job_id.ack_role_ids", "acknowledgement_ids")
     def _compute_ack_due_count(self):
         """Documents the person's roles require, that they have not read.
 
@@ -70,11 +120,12 @@ class HrEmployee(models.Model):
         """
         law_model = self.env["document.law"]
         for employee in self:
-            if not employee.ack_role_ids:
+            roles = employee.ack_effective_role_ids
+            if not roles:
                 employee.ack_due_count = 0
                 continue
             laws = law_model.search([
-                ("ack_required_role_ids", "in", employee.ack_role_ids.ids),
+                ("ack_required_role_ids", "in", roles.ids),
             ])
             read_law_ids = set(
                 employee.acknowledgement_ids.filtered(
@@ -124,7 +175,8 @@ class HrEmployee(models.Model):
         listed.
         """
         self.ensure_one()
-        if not self.ack_role_ids:
+        roles = self.ack_effective_role_ids
+        if not roles:
             return self._ack_action(
                 "Att granska — %s" % self.name,
                 [("employee_id", "=", self.id)],
@@ -138,10 +190,10 @@ class HrEmployee(models.Model):
             "res_model": "document.law",
             "view_mode": "list,form",
             "domain": [
-                ("ack_required_role_ids", "in", self.ack_role_ids.ids),
+                ("ack_required_role_ids", "in", roles.ids),
                 ("id", "not in", read_law_ids),
             ],
             "context": {
-                "default_ack_required_role_ids": [(6, 0, self.ack_role_ids.ids)],
+                "default_ack_required_role_ids": [(6, 0, roles.ids)],
             },
         }
