@@ -23,24 +23,32 @@
                     <button name="action_open_own_acknowledgements"
                             type="object"
                             class="oe_stat_button"
-                            icon="fa-check-square-o">
+                            icon="fa-check-square-o"
+                            title="Granskningar: dokument / okvitterade / utgångna">
                         <div class="o_stat_info">
                             <span class="o_stat_value">
-                                <field name="ack_total_count"/>
+                                <field name="ack_total_count"
+                                       title="Antal dokument som kräver din kvittering"/>
+                                <span class="text-muted"> / </span>
+                                <field name="ack_due_count"
+                                       title="Antal dokument du ännu inte kvitterat"/>
+                                <span class="text-muted"> / </span>
+                                <field name="ack_stale_count"
+                                       title="Antal dokument där lagen ändrats sedan du kvitterade"/>
                             </span>
-                            <span class="o_stat_text">Kvitteringar</span>
+                            <span class="o_stat_text">Granskningar</span>
                         </div>
                         <div class="o_stat_info" invisible="ack_due_count == 0">
                             <span class="o_stat_value">
                                 <field name="ack_due_count"/>
                             </span>
-                            <span class="o_stat_text text-warning">Att granska</span>
+                            <span class="o_stat_text text-warning">Okvitterade</span>
                         </div>
                         <div class="o_stat_info" invisible="ack_stale_count == 0">
                             <span class="o_stat_value">
                                 <field name="ack_stale_count"/>
                             </span>
-                            <span class="o_stat_text text-danger">Utdaterade</span>
+                            <span class="o_stat_text text-danger">Utgångna</span>
                         </div>
                     </button>
                 </div>

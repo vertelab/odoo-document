@@ -36,33 +36,41 @@
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
-                <!-- En knapp, flera uppgifter. Odoo staplar o_stat_info-block
-                     inuti samma oe_stat_button — se account.account, som visar
-                     både antal skatter och saldo i en knapp. Tre separata
-                     knappar tar tre gånger platsen och säger mindre: det är
-                     summan och skillnaden som är poängen. -->
+                <!-- En knapp, tre tal i rad: dokument / okvitterade / utgångna.
+                     Etiketten är "Granskningar" — det är vad knappen leder
+                     till, inte vad den räknar. Varje tal har en tooltip som
+                     säger vad det betyder, för siffrorna ensamma är tvetydiga:
+                     "7 / 0 / 1" kräver att man vet ordningen. -->
                 <button name="action_open_acknowledgements"
                         type="object"
                         class="oe_stat_button"
                         icon="fa-check-square-o"
+                        title="Granskningar: dokument / okvitterade / utgångna"
                         invisible="ack_total_count == 0 and ack_due_count == 0">
                     <div class="o_stat_info">
                         <span class="o_stat_value">
-                            <field name="ack_total_count"/>
+                            <field name="ack_total_count"
+                                   title="Antal dokument som kräver din kvittering"/>
+                            <span class="text-muted"> / </span>
+                            <field name="ack_due_count"
+                                   title="Antal dokument du ännu inte kvitterat"/>
+                            <span class="text-muted"> / </span>
+                            <field name="ack_stale_count"
+                                   title="Antal dokument där lagen ändrats sedan du kvitterade"/>
                         </span>
-                        <span class="o_stat_text">Kvitteringar</span>
+                        <span class="o_stat_text">Granskningar</span>
                     </div>
                     <div class="o_stat_info" invisible="ack_due_count == 0">
                         <span class="o_stat_value">
                             <field name="ack_due_count"/>
                         </span>
-                        <span class="o_stat_text text-warning">Att granska</span>
+                        <span class="o_stat_text text-warning">Okvitterade</span>
                     </div>
                     <div class="o_stat_info" invisible="ack_stale_count == 0">
                         <span class="o_stat_value">
                             <field name="ack_stale_count"/>
                         </span>
-                        <span class="o_stat_text text-danger">Utdaterade</span>
+                        <span class="o_stat_text text-danger">Utgångna</span>
                     </div>
                 </button>
             </xpath>
