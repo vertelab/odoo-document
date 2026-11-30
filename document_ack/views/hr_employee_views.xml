@@ -19,11 +19,49 @@
         </field>
     </record>
 
+    <!-- Smartknappar i button_box, inte en rad i fliken.
+
+         En smartknapp är en knapp med ett tal och en etikett, placerad i
+         formulärets övre högra hörn — samma plats som Odoo själv använder för
+         "Invoices", "Tasks" och liknande. Att bygga en egen rad med div:ar ser
+         liknande ut men ärver inget: den följer inte temat, den sitter på fel
+         plats, och den syns inte när formuläret är tomt.
+
+         widget="statinfo" gör att talet räknas om automatiskt; knappen döljs
+         när talet är noll så att fältet inte fylls av nollor. -->
+
     <record id="view_employee_form_document_ack" model="ir.ui.view">
         <field name="name">hr.employee.form.document.ack</field>
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_acknowledgements"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-check-square-o"
+                        invisible="ack_total_count == 0">
+                    <field name="ack_total_count" widget="statinfo"
+                           string="Kvitteringar"/>
+                </button>
+                <button name="action_open_acknowledgements_stale"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle"
+                        invisible="ack_stale_count == 0">
+                    <field name="ack_stale_count" widget="statinfo"
+                           string="Utdaterade"/>
+                </button>
+                <button name="action_open_acknowledgements_due"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-clock-o"
+                        invisible="ack_due_count == 0">
+                    <field name="ack_due_count" widget="statinfo"
+                           string="Att granska"/>
+                </button>
+            </xpath>
+
             <xpath expr="//notebook" position="inside">
                 <page string="Dokument" name="document_acknowledgements">
                     <group>
@@ -43,41 +81,6 @@
                         </group>
                     </group>
 
-                    <div class="row mt-3" name="ack_smart_buttons">
-                        <div class="col-4">
-                            <button name="action_open_acknowledgements"
-                                    type="object"
-                                    class="btn btn-link p-0 text-start w-100"
-                                    aria-label="Alla kvitteringar">
-                                <div class="h4 mb-0">
-                                    <field name="ack_total_count" class="oe_inline"/>
-                                </div>
-                                <div class="text-muted">Kvitteringar</div>
-                            </button>
-                        </div>
-                        <div class="col-4">
-                            <button name="action_open_acknowledgements_stale"
-                                    type="object"
-                                    class="btn btn-link p-0 text-start w-100"
-                                    aria-label="Utdaterade kvitteringar">
-                                <div class="h4 mb-0 text-danger">
-                                    <field name="ack_stale_count" class="oe_inline"/>
-                                </div>
-                                <div class="text-muted">Utdaterade</div>
-                            </button>
-                        </div>
-                        <div class="col-4">
-                            <button name="action_open_acknowledgements_due"
-                                    type="object"
-                                    class="btn btn-link p-0 text-start w-100"
-                                    aria-label="Dokument att granska">
-                                <div class="h4 mb-0 text-warning">
-                                    <field name="ack_due_count" class="oe_inline"/>
-                                </div>
-                                <div class="text-muted">Att granska</div>
-                            </button>
-                        </div>
-                    </div>
                 </page>
             </xpath>
         </field>
