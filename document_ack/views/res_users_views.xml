@@ -38,18 +38,6 @@
                             </span>
                             <span class="o_stat_text">Granskningar</span>
                         </div>
-                        <div class="o_stat_info" invisible="ack_due_count == 0">
-                            <span class="o_stat_value">
-                                <field name="ack_due_count"/>
-                            </span>
-                            <span class="o_stat_text text-warning">Okvitterade</span>
-                        </div>
-                        <div class="o_stat_info" invisible="ack_stale_count == 0">
-                            <span class="o_stat_value">
-                                <field name="ack_stale_count"/>
-                            </span>
-                            <span class="o_stat_text text-danger">Utgångna</span>
-                        </div>
                     </button>
                 </div>
             </xpath>
