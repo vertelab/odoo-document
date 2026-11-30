@@ -202,3 +202,47 @@ class HrEmployee(models.Model):
                 "default_ack_required_role_ids": [(6, 0, roles.ids)],
             },
         }
+
+
+class ResUsers(models.Model):
+    """The same acknowledgement counts, for My Profile.
+
+    My Profile is res.users, not hr.employee — a person editing their own
+    details is a user, and the employee record is reached through
+    employee_ids. The counts are delegated rather than recomputed: there is
+    one definition of what is outstanding, and it lives on the employee.
+    """
+
+    _inherit = "res.users"
+
+    ack_employee_id = fields.Many2one(
+        "hr.employee", string="Anställd", compute="_compute_ack_employee_id",
+        help="The employee record behind this user, if there is one.",
+    )
+    ack_total_count = fields.Integer(compute="_compute_ack_counts")
+    ack_due_count = fields.Integer(compute="_compute_ack_counts")
+    ack_stale_count = fields.Integer(compute="_compute_ack_counts")
+
+    def _compute_ack_employee_id(self):
+        for user in self:
+            user.ack_employee_id = user.employee_ids[:1]
+
+    @api.depends("ack_employee_id",
+                 "ack_employee_id.ack_total_count",
+                 "ack_employee_id.ack_due_count",
+                 "ack_employee_id.ack_stale_count")
+    def _compute_ack_counts(self):
+        for user in self:
+            employee = user.ack_employee_id
+            user.ack_total_count = employee.ack_total_count if employee else 0
+            user.ack_due_count = employee.ack_due_count if employee else 0
+            user.ack_stale_count = employee.ack_stale_count if employee else 0
+
+    def action_open_own_acknowledgements(self):
+        """Open the user's own acknowledgements.
+
+        A user without an employee record has none — the button is hidden in
+        that case, so this is only reached when there is something to show.
+        """
+        self.ensure_one()
+        return self.ack_employee_id.action_open_acknowledgements()

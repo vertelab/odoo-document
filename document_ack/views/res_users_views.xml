@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- My Profile: the same single button as on the employee form.
+
+         My Profile is res.users, and the counts are delegated to the employee
+         record behind it — one definition of what is outstanding, not two.
+         A user without an employee record has no acknowledgements and the
+         button is hidden.
+
+         The preferences form has no button_box, so the button sits after the
+         name. That is where a user looks first, and it keeps the form's own
+         layout untouched. -->
+
+    <record id="view_users_form_simple_modif_ack" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.ack</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//h1" position="after">
+                <div class="oe_button_box" name="button_box"
+                     invisible="ack_total_count == 0 and ack_due_count == 0">
+                    <button name="action_open_own_acknowledgements"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-check-square-o">
+                        <div class="o_stat_info">
+                            <span class="o_stat_value">
+                                <field name="ack_total_count"/>
+                            </span>
+                            <span class="o_stat_text">Kvitteringar</span>
+                        </div>
+                        <div class="o_stat_info" invisible="ack_due_count == 0">
+                            <span class="o_stat_value">
+                                <field name="ack_due_count"/>
+                            </span>
+                            <span class="o_stat_text text-warning">Att granska</span>
+                        </div>
+                        <div class="o_stat_info" invisible="ack_stale_count == 0">
+                            <span class="o_stat_value">
+                                <field name="ack_stale_count"/>
+                            </span>
+                            <span class="o_stat_text text-danger">Utdaterade</span>
+                        </div>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

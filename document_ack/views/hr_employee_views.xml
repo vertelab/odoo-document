@@ -36,29 +36,34 @@
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
+                <!-- En knapp, flera uppgifter. Odoo staplar o_stat_info-block
+                     inuti samma oe_stat_button — se account.account, som visar
+                     både antal skatter och saldo i en knapp. Tre separata
+                     knappar tar tre gånger platsen och säger mindre: det är
+                     summan och skillnaden som är poängen. -->
                 <button name="action_open_acknowledgements"
                         type="object"
                         class="oe_stat_button"
                         icon="fa-check-square-o"
-                        invisible="ack_total_count == 0">
-                    <field name="ack_total_count" widget="statinfo"
-                           string="Kvitteringar"/>
-                </button>
-                <button name="action_open_acknowledgements_stale"
-                        type="object"
-                        class="oe_stat_button"
-                        icon="fa-exclamation-triangle"
-                        invisible="ack_stale_count == 0">
-                    <field name="ack_stale_count" widget="statinfo"
-                           string="Utdaterade"/>
-                </button>
-                <button name="action_open_acknowledgements_due"
-                        type="object"
-                        class="oe_stat_button"
-                        icon="fa-clock-o"
-                        invisible="ack_due_count == 0">
-                    <field name="ack_due_count" widget="statinfo"
-                           string="Att granska"/>
+                        invisible="ack_total_count == 0 and ack_due_count == 0">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="ack_total_count"/>
+                        </span>
+                        <span class="o_stat_text">Kvitteringar</span>
+                    </div>
+                    <div class="o_stat_info" invisible="ack_due_count == 0">
+                        <span class="o_stat_value">
+                            <field name="ack_due_count"/>
+                        </span>
+                        <span class="o_stat_text text-warning">Att granska</span>
+                    </div>
+                    <div class="o_stat_info" invisible="ack_stale_count == 0">
+                        <span class="o_stat_value">
+                            <field name="ack_stale_count"/>
+                        </span>
+                        <span class="o_stat_text text-danger">Utdaterade</span>
+                    </div>
                 </button>
             </xpath>
 

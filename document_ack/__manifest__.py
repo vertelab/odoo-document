@@ -84,6 +84,7 @@ Document Acknowledgement
         'data/ack_role_data.xml',
         'views/document_acknowledgement_views.xml',
         'views/hr_employee_views.xml',
+        'views/res_users_views.xml',
         'views/menu.xml',
     ],
     'application': False,
