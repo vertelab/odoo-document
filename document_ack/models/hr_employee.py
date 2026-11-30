@@ -124,8 +124,12 @@ class HrEmployee(models.Model):
             if not roles:
                 employee.ack_due_count = 0
                 continue
+            # Only acts assessed as relevant require an acknowledgement. An
+            # act that passed through the feed but was judged not to concern
+            # us must not appear as outstanding.
             laws = law_model.search([
                 ("ack_required_role_ids", "in", roles.ids),
+                ("assessment", "=", "relevant"),
             ])
             read_law_ids = set(
                 employee.acknowledgement_ids.filtered(
@@ -191,6 +195,7 @@ class HrEmployee(models.Model):
             "view_mode": "list,form",
             "domain": [
                 ("ack_required_role_ids", "in", roles.ids),
+                ("assessment", "=", "relevant"),
                 ("id", "not in", read_law_ids),
             ],
             "context": {
