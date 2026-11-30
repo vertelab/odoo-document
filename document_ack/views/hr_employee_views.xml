@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!-- The Dokument tab shows three counts rather than a list.
+
+         A list of acknowledgements on the employee form answers "what has
+         this person read", which is rarely the question. The question is
+         "is anything outstanding, and how much" — and the answer is three
+         numbers that each open the right filtered list.
+
+         The role assignment itself stays as a tag field: it is the one thing
+         on this tab that is edited rather than read. -->
+
     <record id="view_employee_form_document_ack" model="ir.ui.view">
         <field name="name">hr.employee.form.document.ack</field>
         <field name="model">hr.employee</field>
@@ -12,19 +22,44 @@
                         <group string="Personalgrupper">
                             <field name="ack_role_ids" widget="many2many_tags"
                                    options="{'no_create': True}"/>
-                            <field name="ack_stale_count"
-                                   decoration-danger="ack_stale_count &gt; 0"/>
                         </group>
                     </group>
-                    <field name="acknowledgement_ids">
-                        <list decoration-danger="is_stale">
-                            <field name="res_name"/>
-                            <field name="version"/>
-                            <field name="is_stale" widget="boolean_toggle" readonly="1"/>
-                            <field name="acknowledged_on"/>
-                            <field name="method"/>
-                        </list>
-                    </field>
+
+                    <div class="row mt-3" name="ack_smart_buttons">
+                        <div class="col-4">
+                            <button name="action_open_acknowledgements"
+                                    type="object"
+                                    class="btn btn-link p-0 text-start w-100"
+                                    aria-label="Alla kvitteringar">
+                                <div class="h4 mb-0">
+                                    <field name="ack_total_count" class="oe_inline"/>
+                                </div>
+                                <div class="text-muted">Kvitteringar</div>
+                            </button>
+                        </div>
+                        <div class="col-4">
+                            <button name="action_open_acknowledgements_stale"
+                                    type="object"
+                                    class="btn btn-link p-0 text-start w-100"
+                                    aria-label="Utdaterade kvitteringar">
+                                <div class="h4 mb-0 text-danger">
+                                    <field name="ack_stale_count" class="oe_inline"/>
+                                </div>
+                                <div class="text-muted">Utdaterade</div>
+                            </button>
+                        </div>
+                        <div class="col-4">
+                            <button name="action_open_acknowledgements_due"
+                                    type="object"
+                                    class="btn btn-link p-0 text-start w-100"
+                                    aria-label="Dokument att granska">
+                                <div class="h4 mb-0 text-warning">
+                                    <field name="ack_due_count" class="oe_inline"/>
+                                </div>
+                                <div class="text-muted">Att granska</div>
+                            </button>
+                        </div>
+                    </div>
                 </page>
             </xpath>
         </field>

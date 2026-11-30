@@ -1,25 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Under the HR root, not a configuration submenu: acknowledgements are
-         day-to-day work for a manager, not a setting. hr has no
-         menu_hr_configuration in 18.0 — the root is the only stable anchor. -->
+    <!-- Role definitions are configuration, not day-to-day work: they are
+         seeded once, changed rarely, and decide what the rest of the system
+         requires. They belong under Employees > Configuration.
 
-    <menuitem id="menu_document_ack_root"
-              name="Kvitteringar"
-              parent="hr.menu_hr_root"
-              sequence="90"/>
+         The acknowledgements themselves stay under the HR root, because
+         reading and following up on them is daily work. -->
 
     <menuitem id="menu_document_acknowledgement"
               name="Kvitteringar"
-              parent="menu_document_ack_root"
+              parent="hr.menu_hr_root"
               action="action_document_acknowledgement"
-              sequence="10"/>
+              sequence="90"/>
 
     <menuitem id="menu_document_ack_role"
               name="Personalgrupper"
-              parent="menu_document_ack_root"
+              parent="hr.menu_human_resources_configuration"
               action="action_document_ack_role"
-              sequence="20"/>
+              groups="hr.group_hr_manager"
+              sequence="90"/>
 
 </odoo>

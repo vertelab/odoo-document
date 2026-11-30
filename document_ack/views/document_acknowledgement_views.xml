@@ -114,24 +114,71 @@
     <!-- Roles                                                 -->
     <!-- ══════════════════════════════════════════════════════ -->
 
+    <!-- Role definitions are maintained from Configuration. The list is
+         editable in place for quick changes; a form exists because a
+         description of the legal basis does not fit in a cell. -->
+
     <record id="view_document_ack_role_list" model="ir.ui.view">
         <field name="name">document.ack.role.list</field>
         <field name="model">document.ack.role</field>
         <field name="arch" type="xml">
-            <list string="Roles" editable="bottom">
+            <list string="Personalgrupper" editable="bottom">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="code"/>
-                <field name="description"/>
+                <field name="description" optional="show"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_document_ack_role_form" model="ir.ui.view">
+        <field name="name">document.ack.role.form</field>
+        <field name="model">document.ack.role</field>
+        <field name="arch" type="xml">
+            <form string="Personalgrupp">
+                <sheet>
+                    <widget name="web_ribbon" title="Arkiverad"
+                            bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <group string="Vad gruppen ska känna till">
+                        <field name="description" nolabel="1" colspan="2"
+                               placeholder="Rättslig grund och vad gruppen förväntas kunna."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_document_ack_role_search" model="ir.ui.view">
+        <field name="name">document.ack.role.search</field>
+        <field name="model">document.ack.role</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+                <filter name="archived" string="Arkiverade"
+                        domain="[('active','=',False)]"/>
+            </search>
         </field>
     </record>
 
     <record id="action_document_ack_role" model="ir.actions.act_window">
         <field name="name">Personalgrupper</field>
         <field name="res_model">document.ack.role</field>
-        <field name="view_mode">list</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_document_ack_role_search"/>
+        <field name="help">Personalgrupper avgör vilka dokument en anställd förväntas kvittera. Basgrupperna all_staff och management seedas av modulen; branschroller seedas av respektive branschmodul.</field>
     </record>
 
 </odoo>
