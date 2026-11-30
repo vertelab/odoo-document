@@ -63,26 +63,17 @@
                 </button>
             </xpath>
 
-            <xpath expr="//notebook" position="inside">
-                <page string="Dokument" name="document_acknowledgements">
-                    <group>
-                        <group string="Personalgrupper">
-                            <field name="job_id" readonly="1" invisible="not job_id"/>
-                            <field name="ack_inherited_role_ids"
-                                   widget="many2many_tags"
-                                   readonly="1"
-                                   invisible="not ack_inherited_role_ids"/>
-                            <field name="ack_role_ids" widget="many2many_tags"
-                                   options="{'no_create': True}"
-                                   placeholder="Tomt = ärv från befattningen"/>
-                        </group>
-                        <group string="Gäller">
-                            <field name="ack_effective_role_ids"
-                                   widget="many2many_tags" readonly="1"/>
-                        </group>
-                    </group>
-
-                </page>
+            <!-- Rollerna ligger i Settings, inte i en egen flik: de är
+                 konfiguration, inte något man läser. En flik för två fält
+                 tvingade användaren att lämna formuläret för att hitta dem. -->
+            <xpath expr="//page[@name='hr_settings']" position="inside">
+                <group string="Granskningar" name="document_ack">
+                    <field name="ack_role_ids" widget="many2many_tags"
+                           options="{'no_create': True}"
+                           placeholder="Fylls från befattningen"/>
+                    <field name="ack_role_manual"
+                           invisible="not ack_role_ids"/>
+                </group>
             </xpath>
         </field>
     </record>

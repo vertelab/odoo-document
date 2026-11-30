@@ -127,17 +127,18 @@ class TestRoleInheritance(TransactionCase):
             "name": "Inheriting", "job_id": self.job.id,
         })
         self.assertEqual(
-            employee.ack_effective_role_ids, self.all_staff,
+            employee.ack_role_ids, self.all_staff,
             "An employee with no roles of their own must get the job's.",
         )
+        self.assertFalse(employee.ack_role_manual)
 
     def test_own_roles_win_over_the_job(self):
         employee = self.env["hr.employee"].create({
             "name": "Exception", "job_id": self.job.id,
             "ack_role_ids": [(6, 0, self.management.ids)],
+            "ack_role_manual": True,
         })
-        self.assertEqual(employee.ack_effective_role_ids, self.management)
-        self.assertEqual(employee.ack_inherited_role_ids, self.all_staff)
+        self.assertEqual(employee.ack_role_ids, self.management)
 
     def test_changing_the_job_moves_the_inheriting_employee(self):
         employee = self.env["hr.employee"].create({
@@ -145,18 +146,19 @@ class TestRoleInheritance(TransactionCase):
         })
         self.job.ack_role_ids = [(6, 0, self.management.ids)]
         employee.invalidate_recordset()
-        self.assertEqual(employee.ack_effective_role_ids, self.management)
+        self.assertEqual(employee.ack_role_ids, self.management)
 
     def test_changing_the_job_leaves_the_exception_alone(self):
         employee = self.env["hr.employee"].create({
             "name": "Stays", "job_id": self.job.id,
             "ack_role_ids": [(6, 0, self.management.ids)],
+            "ack_role_manual": True,
         })
         self.job.ack_role_ids = [(6, 0, self.all_staff.ids)]
         employee.invalidate_recordset()
-        self.assertEqual(employee.ack_effective_role_ids, self.management)
+        self.assertEqual(employee.ack_role_ids, self.management)
 
     def test_no_job_and_no_roles_means_no_roles(self):
         employee = self.env["hr.employee"].create({"name": "Unassigned"})
-        self.assertFalse(employee.ack_effective_role_ids)
+        self.assertFalse(employee.ack_role_ids)
         self.assertEqual(employee.ack_due_count, 0)
