@@ -18,7 +18,7 @@
 #
 ##############################################################################
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class DocumentAckRole(models.Model):
@@ -48,6 +48,28 @@ class DocumentAckRole(models.Model):
         help="What this group has to know, and the legal basis for it.",
     )
     active = fields.Boolean(default=True)
+
+    @api.model
+    def _seed_role(self, name, code, sequence=10, description=False, **kwargs):
+        """Create a role, or update it if the code already exists.
+
+        Trade modules seed their roles with this rather than with <record>.
+        A <record> is matched on xmlid, and a role created by a migration has
+        no xmlid — so the second seeding would try to insert a duplicate and
+        hit the unique constraint on code. Matching on code is what makes the
+        seeding idempotent.
+        """
+        existing = self.search([("code", "=", code)], limit=1)
+        vals = {
+            "name": name,
+            "code": code,
+            "sequence": sequence,
+            "description": description,
+        }
+        if existing:
+            existing.write(vals)
+            return existing.id
+        return self.create(vals).id
 
     _sql_constraints = [
         (
