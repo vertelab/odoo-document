@@ -20,7 +20,7 @@
 
 {
     'name': 'Document: Acknowledgement of Pages',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.4.0',
     'summary': 'A wiki page can be acknowledged, with the same coverage '
                'question as a law.',
     'category': 'Productivity/Documents',

@@ -53,11 +53,20 @@
                         <field name="ack_required_role_ids"
                                widget="many2many_tags"
                                placeholder="Vilka grupper måste känna till sidan?"/>
+                        <!-- ⚠ Villkoret var `expected == count`, vilket
+                             gömde knappen i EXAKT det läge den behövs: en
+                             sida med roller men utan utskick har expected=29,
+                             count=0 — men en sida UTAN roller har 0 == 0, och
+                             då försvann knappen. Den ska synas så snart det
+                             finns roller att skicka till, och först då.
+
+                             Samma bugg finns i document_law, dold bakom
+                             gruppens invisible="assessment != 'relevant'". -->
                         <button name="action_send_acknowledgements"
                                 type="object"
                                 string="Skicka ut kvitteringar"
                                 class="btn-primary"
-                                invisible="acknowledgement_expected_count == acknowledgement_count"/>
+                                invisible="not ack_required_role_ids"/>
                         <button name="action_acknowledge_for_employee"
                                 type="object"
                                 string="Lägg till enskild"

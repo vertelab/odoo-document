@@ -244,14 +244,42 @@ class DocumentPage(models.Model):
         existing = self.acknowledgement_ids.mapped("employee_id")
         to_create = employees - existing
         if not to_create:
-            return False
+            # ⚠ Inte `return False`. En falsk retur gör att knappen inte gör
+            # någonting alls — och de cachade räknarna står kvar som de var.
+            # Ett meddelande plus en omladdning gör att användaren ser det
+            # faktiska läget i stället för att tro att knappen är trasig.
+            return self._ack_reload_action(
+                "Alla i rollerna har redan en kvittering.")
 
         self.env["document.acknowledgement"].create([{
             "employee_id": employee.id,
             "source": "document.page,%s" % self.id,
             "state": "pending",
         } for employee in to_create])
-        return True
+
+        # ⚠ Returnera en reload, inte True. acknowledgement_ids är ett
+        # icke-lagrat compute, så de fyra räknarna på formuläret sitter i
+        # cachen från före create() — knappen skapade 29 poster och rutan
+        # visade fortfarande "0 av 29" tills användaren laddade om manuellt.
+        # En klientåtgärd som laddar om vyn gör samma sak, automatiskt.
+        return self._ack_reload_action(
+            "%s kvitteringar utskickade." % len(to_create))
+
+    def _ack_reload_action(self, message=False):
+        """Ladda om formuläret efter en åtgärd som ändrade räknarna."""
+        if message:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": "Kvitteringar",
+                    "message": message,
+                    "type": "success",
+                    "sticky": False,
+                    "next": {"type": "ir.actions.client", "tag": "soft_reload"},
+                },
+            }
+        return {"type": "ir.actions.client", "tag": "soft_reload"}
 
     def action_acknowledge_for_employee(self):
         """Open a prefilled acknowledgement form for this page."""
