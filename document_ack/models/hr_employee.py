@@ -99,6 +99,33 @@ class HrEmployee(models.Model):
                 continue
             employee.ack_role_ids = employee.job_id.ack_role_ids
 
+    def _requires_document(self, law):
+        """Om den här personen omfattas av lagens rollkrav.
+
+        all_staff betyder all personal — en person utan tilldelade roller
+        omfattas ändå. Det är därför kravet inte kan läsas som en snitt mellan
+        två mängder.
+        """
+        self.ensure_one()
+        required = law.ack_required_role_ids
+        if not required:
+            return False
+        all_staff = self.env["document.ack.role"]._all_staff_role()
+        if all_staff and all_staff in required:
+            return True
+        return bool(self.ack_role_ids & required)
+
+    def _acknowledged_law_ids(self):
+        """Lagar personen kvitterat, oavsett version."""
+        self.ensure_one()
+        return set(
+            self.acknowledgement_ids.filtered(
+                lambda a: a.state == "done"
+                and a.source
+                and a.source._name == "document.law"
+            ).mapped("source.id")
+        )
+
     @api.depends("acknowledgement_ids", "acknowledgement_ids.is_stale",
                  "acknowledgement_ids.state")
     def _compute_ack_counts(self):

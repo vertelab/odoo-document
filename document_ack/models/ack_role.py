@@ -79,3 +79,37 @@ class DocumentAckRole(models.Model):
             "Branschroller seedas i sin branschmodul, inte i basen.",
         ),
     ]
+
+    # ── All personal ──────────────────────────────────────────────────
+    #
+    # "All personal" betyder all personal — inte "de som råkat få rollen
+    # tilldelad". En nyanställd har inte hunnit få några roller än, och ska
+    # ändå omfattas av det som gäller alla.
+    #
+    # Koden all_staff är det som avgör, inte namnet: namnet är översatt och
+    # kan ändras, koden är stabil och seedas av modulen.
+
+    ALL_STAFF_CODE = "all_staff"
+
+    @api.model
+    def _all_staff_role(self):
+        """Rollen som betyder all personal, eller tom recordset."""
+        return self.search([("code", "=", self.ALL_STAFF_CODE)], limit=1)
+
+    @api.model
+    def _employees_for_roles(self, roles, company=None):
+        """Personalen som omfattas av en uppsättning roller.
+
+        Om all_staff finns bland rollerna returneras all personal i bolaget —
+        även de utan tilldelade roller. Annars de som faktiskt har någon av
+        rollerna.
+        """
+        Employee = self.env["hr.employee"]
+        domain = [("company_id", "=", (company or self.env.company).id)]
+        all_staff = self._all_staff_role()
+        if all_staff and all_staff in roles:
+            return Employee.search(domain)
+        if not roles:
+            return Employee.browse()
+        return Employee.search(
+            domain + [("ack_role_ids", "in", roles.ids)])

@@ -63,17 +63,17 @@
                 </button>
             </xpath>
 
-            <!-- Rollerna ligger i Settings, inte i en egen flik: de är
-                 konfiguration, inte något man läser. En flik för två fält
-                 tvingade användaren att lämna formuläret för att hitta dem. -->
-            <xpath expr="//page[@name='hr_settings']" position="inside">
-                <group string="Granskningar" name="document_ack">
-                    <field name="ack_role_ids" widget="many2many_tags"
-                           options="{'no_create': True}"
-                           placeholder="Fylls från befattningen"/>
-                    <field name="ack_role_manual"
-                           invisible="not ack_role_ids"/>
-                </group>
+            <!-- Personalgrupperna hör hemma direkt under Tags: de är samma
+                 sorts märkning av personen, och den som sätter taggar letar
+                 där. Kryssrutan för egen tilldelning syns bara när rollerna
+                 avviker från befattningen. -->
+            <xpath expr="//field[@name='category_ids']" position="after">
+                <field name="ack_role_ids" widget="many2many_tags"
+                       options="{'no_create': True}"
+                       placeholder="Personalgrupper — fylls från befattningen"
+                       groups="hr.group_hr_user"/>
+                <field name="ack_role_manual" invisible="not ack_role_ids"
+                       groups="hr.group_hr_user"/>
             </xpath>
         </field>
     </record>

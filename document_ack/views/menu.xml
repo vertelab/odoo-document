@@ -14,11 +14,21 @@
               action="action_document_acknowledgement"
               sequence="90"/>
 
+    <!-- Två ingångar till samma sak, av två skäl: den som arbetar i HR letar
+         under Employees > Configuration, och den som arbetar i ledningssystemet
+         letar där. Samma åtgärd, samma data. -->
     <menuitem id="menu_document_ack_role"
               name="Personalgrupper"
               parent="hr.menu_human_resources_configuration"
               action="action_document_ack_role"
               groups="hr.group_hr_manager"
+              sequence="90"/>
+
+    <menuitem id="menu_document_ack_role_mgmtsystem"
+              name="Personalgrupper"
+              parent="mgmtsystem.menu_mgmtsystem_configuration"
+              action="action_document_ack_role"
+              groups="mgmtsystem.group_mgmtsystem_manager"
               sequence="90"/>
 
 </odoo>
