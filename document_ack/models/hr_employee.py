@@ -197,6 +197,12 @@ class HrEmployee(models.Model):
         created = 0
 
         for employee in self:
+            # Rollerna kan ha ändrats av ett befattningsbyte i samma
+            # transaktion. Utan detta läser knappen den gamla rollistan och
+            # rapporterar "allt redan kvitterat" trots att nya dokument
+            # tillkommit — vilket är precis situationen knappen finns för.
+            employee.invalidate_recordset(
+                ["ack_role_ids", "acknowledgement_ids"])
             if not employee.ack_role_ids:
                 continue
             laws = Law.search([
