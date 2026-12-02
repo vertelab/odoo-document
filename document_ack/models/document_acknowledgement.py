@@ -305,9 +305,18 @@ class DocumentAcknowledgement(models.Model):
         # The version is evidence of what was read; it is not editable. A
         # correction means a new acknowledgement, which is also what the
         # unique constraint enforces.
+        #
+        # ⚠ The stamping itself must be allowed through. action_acknowledge
+        # writes `version` on a record that is still `pending` — that write
+        # IS the reading, and the guard below rejected it, so a pending
+        # record could never be acknowledged at all. The distinction is
+        # whether the record already carries a version:
+        #
+        #   version empty, state -> done   the stamp. Allowed.
+        #   version set, version changed   a rewrite of evidence. Refused.
         if "version" in vals:
             for rec in self:
-                if normalize_version(vals["version"]) != rec.version:
+                if rec.version and normalize_version(vals["version"]) != rec.version:
                     raise ValueError(_(
                         "The version that was read cannot be changed. "
                         "Record a new acknowledgement instead."))

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Kvitteringen på en wiki-sida, i samma form som på en lag.
+
+         Två saker som inte är självklara:
+
+         1. document.page har redan en button_box (views/document_page.xml:39,
+            `<div name="button_box" id="button_box" class="oe_button_box" />`),
+            så smartknappen kan läggas in utan att skapa den. Saknades den hade
+            xpath fallit på en icke-existerande nod.
+
+         2. Rollfältet får widget="many2many_tags" — utan den blir det en
+            trasig lista med id:n i formuläret, eftersom fältet är Many2many
+            och standardwidgeten i en grupp är en lista, inte taggar. -->
+
+    <record id="view_wiki_form_ack" model="ir.ui.view">
+        <field name="name">document.page.form.ack</field>
+        <field name="model">document.page</field>
+        <field name="inherit_id" ref="document_page.view_wiki_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_acknowledgements"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-users"
+                        invisible="ack_required_role_ids == []">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">
+                            <field name="acknowledgement_current_count"/> av
+                            <field name="acknowledgement_expected_count"/>
+                        </span>
+                        <span class="o_stat_text">Kvitterade</span>
+                    </div>
+                </button>
+                <button name="action_view_acknowledgements"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle"
+                        invisible="acknowledgement_stale_count == 0">
+                    <field name="acknowledgement_stale_count" widget="statinfo"
+                           string="Utdaterade"/>
+                </button>
+            </xpath>
+
+            <!-- Rollerna hör ovanför texten: en sida som ingen behöver läsa
+                 behöver ingen kvittering, och det beslutet ska tas innan man
+                 börjar skriva — inte gömmas i en flik. -->
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <group name="page_ack">
+                    <group string="Kvittering">
+                        <field name="ack_required_role_ids"
+                               widget="many2many_tags"
+                               placeholder="Vilka grupper måste känna till sidan?"/>
+                        <button name="action_send_acknowledgements"
+                                type="object"
+                                string="Skicka ut kvitteringar"
+                                class="btn-primary"
+                                invisible="acknowledgement_expected_count == acknowledgement_count"/>
+                        <button name="action_acknowledge_for_employee"
+                                type="object"
+                                string="Lägg till enskild"
+                                class="btn-link"/>
+                    </group>
+                </group>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Kvitteringen ska gå att hitta i listan också: vilka sidor som kräver
+         läsning är en fråga man ställer till en lista, inte till en sida. -->
+
+    <record id="view_wiki_tree_ack" model="ir.ui.view">
+        <field name="name">document.page.list.ack</field>
+        <field name="model">document.page</field>
+        <field name="inherit_id" ref="document_page.view_wiki_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="acknowledgement_expected_count" optional="show"/>
+                <field name="acknowledgement_current_count" optional="show"/>
+                <field name="acknowledgement_stale_count" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_wiki_filter_ack" model="ir.ui.view">
+        <field name="name">document.page.search.ack</field>
+        <field name="model">document.page</field>
+        <field name="inherit_id" ref="document_page.view_wiki_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="ack_required" string="Kräver kvittering"
+                        domain="[('ack_required_role_ids', '!=', False)]"/>
+                <filter name="ack_stale" string="Har utdaterade kvitteringar"
+                        domain="[('acknowledgement_stale_count', '&gt;', 0)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ingången: det som väntar. Samma tratttanke som lagens "Bevakning" —
+         det som kräver en åtgärd ska gå att öppna utan att först letas upp. -->
+
+    <record id="action_page_ack_pending" model="ir.actions.act_window">
+        <field name="name">Sidor som väntar på kvittering</field>
+        <field name="res_model">document.page</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('ack_required_role_ids', '!=', False)]</field>
+        <field name="context">{'search_default_ack_required': 1}</field>
+        <field name="help">Sidor som personalgrupper måste känna till.</field>
+    </record>
+
+    <menuitem id="menu_page_ack_pending"
+              name="Väntar på kvittering"
+              parent="document_page.menu_wiki"
+              action="action_page_ack_pending"
+              sequence="45"/>
+
+</odoo>
