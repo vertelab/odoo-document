@@ -20,7 +20,7 @@
 
 {
     'name': 'Document: Acknowledgement',
-    'version': '2.0',
+    'version': '3.2',
     # Version ledger: 18.0 = Odoo version. 1 = Major. Non regressionable code.
     # 0 = Minor. 1 = Bug fixes
     'summary': 'Who read which version of which document, and when.',

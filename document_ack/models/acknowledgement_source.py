@@ -104,6 +104,24 @@ class AcknowledgementSource(models.AbstractModel):
         return normalize_version(record._ack_version_label())
 
     @api.model
+    def _ack_source_models(self):
+        """De modeller som implementerar kvitteringskontraktet.
+
+        Frågar registret i stället för att hålla en lista: en modul som inte
+        är installerad ska inte erbjudas, och en ny källa ska dyka upp utan
+        att den här filen ändras.
+        """
+        models = []
+        for model_name in sorted(self.env.registry):
+            model = self.env.get(model_name)
+            if model is None or model_name == self._name:
+                continue
+            if not hasattr(model, "_ack_version_label"):
+                continue
+            models.append(model_name)
+        return models
+
+    @api.model
     def _ack_validate_source(self, res_model, res_id):
         """Raise unless this is a source record that can be acknowledged."""
         if not self._ack_is_source(res_model):

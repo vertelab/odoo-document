@@ -12,8 +12,8 @@
             <list string="Acknowledgements" decoration-danger="is_stale">
                 <field name="employee_id"/>
                 <field name="department_id" optional="show"/>
-                <field name="res_name"/>
-                <field name="res_model" optional="hide"/>
+                <field name="source"/>
+                <field name="source_name" optional="hide"/>
                 <field name="version"/>
                 <field name="current_version" optional="hide"/>
                 <field name="is_stale" widget="boolean_toggle" readonly="1"/>
@@ -47,9 +47,8 @@
                         <group string="Vem och vad">
                             <field name="employee_id"/>
                             <field name="department_id"/>
-                            <field name="res_model"/>
-                            <field name="res_id"/>
-                            <field name="res_name"/>
+                            <field name="source"/>
+                            <field name="source_name"/>
                         </group>
                         <group string="Version">
                             <field name="version"/>
@@ -80,8 +79,8 @@
         <field name="arch" type="xml">
             <search>
                 <field name="employee_id"/>
-                <field name="res_name"/>
-                <field name="res_model"/>
+                <field name="source"/>
+                <field name="source_name"/>
                 <filter name="stale" string="Inaktuella" domain="[('is_stale','=',True)]"/>
                 <filter name="current" string="Gällande" domain="[('is_stale','=',False)]"/>
                 <separator/>
@@ -91,7 +90,7 @@
                     <filter name="group_employee" string="Anställd"
                             context="{'group_by': 'employee_id'}"/>
                     <filter name="group_model" string="Dokumenttyp"
-                            context="{'group_by': 'res_model'}"/>
+                            context="{'group_by': 'source'}"/>
                     <filter name="group_department" string="Avdelning"
                             context="{'group_by': 'department_id'}"/>
                     <filter name="group_method" string="Metod"

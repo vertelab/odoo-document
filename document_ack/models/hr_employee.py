@@ -72,17 +72,23 @@ class HrEmployee(models.Model):
         "document.acknowledgement", "employee_id",
         string="Document acknowledgements",
     )
+    # Tre tal, tre betydelser:
+    #
+    #   ack_total_count   dokument som kräver den här personens kvittering
+    #   ack_due_count     av dem: ännu inte kvitterade
+    #   ack_stale_count   kvitterade, men lagen har ändrats sedan
+
     ack_total_count = fields.Integer(
-        compute="_compute_ack_total_count", string="Acknowledgements",
-    )
-    ack_stale_count = fields.Integer(
-        compute="_compute_ack_stale_count", string="Outdated documents",
+        compute="_compute_ack_counts", string="Dokument",
+        help="Dokument som kräver den här personens kvittering.",
     )
     ack_due_count = fields.Integer(
-        compute="_compute_ack_due_count", string="To review",
-        help="Documents addressed to this person's roles where no "
-             "acknowledgement exists yet. Distinct from outdated: those were "
-             "read once and the document has since moved on.",
+        compute="_compute_ack_counts", string="Okvitterade",
+        help="Dokument som skickats ut men ännu inte kvitterats.",
+    )
+    ack_stale_count = fields.Integer(
+        compute="_compute_ack_counts", string="Utgångna",
+        help="Kvitterade dokument där lagen ändrats sedan dess.",
     )
 
     @api.depends("job_id.ack_role_ids", "ack_role_manual")
@@ -93,46 +99,23 @@ class HrEmployee(models.Model):
                 continue
             employee.ack_role_ids = employee.job_id.ack_role_ids
 
-    @api.depends("acknowledgement_ids")
-    def _compute_ack_total_count(self):
-        for employee in self:
-            employee.ack_total_count = len(employee.acknowledgement_ids)
+    @api.depends("acknowledgement_ids", "acknowledgement_ids.is_stale",
+                 "acknowledgement_ids.state")
+    def _compute_ack_counts(self):
+        """The three figures the smart button shows.
 
-    @api.depends("acknowledgement_ids.is_stale")
-    def _compute_ack_stale_count(self):
-        for employee in self:
-            employee.ack_stale_count = len(
-                employee.acknowledgement_ids.filtered("is_stale"))
-
-    @api.depends("ack_role_ids", "acknowledgement_ids")
-    def _compute_ack_due_count(self):
-        """Documents the person's roles require, that they have not read.
-
-        The count is a convenience, not a rule: it looks for documents whose
-        ack_required_role_ids intersect the person's roles and where no
-        acknowledgement exists at all. Outdated ones are counted separately so
-        the two lists stay distinguishable.
+        Sent-out records count as documents the person owes a reading for;
+        completed ones count as done unless the document moved on. A record
+        that is only sent has no version, so it can never be stale — is_stale
+        is false for it by construction.
         """
-        law_model = self.env["document.law"]
         for employee in self:
-            roles = employee.ack_role_ids
-            if not roles:
-                employee.ack_due_count = 0
-                continue
-            # Only acts assessed as relevant require an acknowledgement. An
-            # act that passed through the feed but was judged not to concern
-            # us must not appear as outstanding.
-            laws = law_model.search([
-                ("ack_required_role_ids", "in", roles.ids),
-                ("assessment", "=", "relevant"),
-            ])
-            read_law_ids = set(
-                employee.acknowledgement_ids.filtered(
-                    lambda a: a.res_model == "document.law"
-                ).mapped("res_id")
-            )
+            acks = employee.acknowledgement_ids
+            employee.ack_total_count = len(acks)
             employee.ack_due_count = len(
-                laws.filtered(lambda l: l.id not in read_law_ids))
+                acks.filtered(lambda a: a.state == "pending"))
+            employee.ack_stale_count = len(
+                acks.filtered(lambda a: a.state == "done" and a.is_stale))
 
     # ── Smart buttons ─────────────────────────────────────────────────
     #
@@ -162,41 +145,24 @@ class HrEmployee(models.Model):
     def action_open_acknowledgements_stale(self):
         self.ensure_one()
         return self._ack_action(
-            "Utdaterade — %s" % self.name,
-            [("employee_id", "=", self.id), ("is_stale", "=", True)],
+            "Utgångna — %s" % self.name,
+            [("employee_id", "=", self.id),
+             ("state", "=", "done"),
+             ("is_stale", "=", True)],
         )
 
     def action_open_acknowledgements_due(self):
-        """Open the documents this person's roles require but has not read.
+        """The records that have been sent out and not yet completed.
 
-        Returns the law list rather than an empty acknowledgement list: the
-        point is to show what is missing, and a missing record cannot be
-        listed.
+        Now a list of acknowledgements, not of laws: since a record exists
+        from the moment it is sent, the outstanding ones can be listed
+        directly instead of being derived from what is missing.
         """
         self.ensure_one()
-        roles = self.ack_role_ids
-        if not roles:
-            return self._ack_action(
-                "Att granska — %s" % self.name,
-                [("employee_id", "=", self.id)],
-            )
-        read_law_ids = self.acknowledgement_ids.filtered(
-            lambda a: a.res_model == "document.law"
-        ).mapped("res_id")
-        return {
-            "type": "ir.actions.act_window",
-            "name": "Att granska — %s" % self.name,
-            "res_model": "document.law",
-            "view_mode": "list,form",
-            "domain": [
-                ("ack_required_role_ids", "in", roles.ids),
-                ("assessment", "=", "relevant"),
-                ("id", "not in", read_law_ids),
-            ],
-            "context": {
-                "default_ack_required_role_ids": [(6, 0, roles.ids)],
-            },
-        }
+        return self._ack_action(
+            "Okvitterade — %s" % self.name,
+            [("employee_id", "=", self.id), ("state", "=", "pending")],
+        )
 
 
 class ResUsers(models.Model):

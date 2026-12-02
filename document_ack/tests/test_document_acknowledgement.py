@@ -79,21 +79,27 @@ class TestDocumentAcknowledgement(TransactionCase):
         with self.assertRaises(ValidationError):
             self.Ack.create({
                 "employee_id": self.employee.id,
-                "res_model": "res.partner",
-                "res_id": self.partner.id,
+                "source": "res.partner,%s" % self.partner.id,
             })
 
     def test_missing_document_is_refused(self):
         with self.assertRaises(ValidationError):
             self.Ack.create({
                 "employee_id": self.employee.id,
-                "res_model": "res.partner",
-                "res_id": 999999,
+                "source": "res.partner,999999",
             })
 
-    def test_no_approval_state(self):
-        """Acknowledgement is not approval — the model must not carry one."""
-        self.assertNotIn("state", self.Ack._fields)
+    def test_state_is_reading_not_approval(self):
+        """Tillståndet är "har läst", inte "har godkänt".
+
+        Modellen fick ett state när utskick och kvittering skildes åt. Det är
+        fortfarande inte ett godkännandeflöde: det finns ingen som helst
+        möjlighet att avvisa, och inget steg mellan utskickad och kvitterad.
+        """
+        selection = dict(self.Ack._fields["state"].selection)
+        self.assertEqual(set(selection), {"pending", "done"})
+        self.assertNotIn("approved", selection)
+        self.assertNotIn("rejected", selection)
         self.assertFalse(hasattr(self.Ack, "action_approve"))
         self.assertFalse(hasattr(self.Ack, "action_reject"))
 
