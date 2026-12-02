@@ -115,15 +115,41 @@ class HrEmployee(models.Model):
             return True
         return bool(self.ack_role_ids & required)
 
-    def _acknowledged_law_ids(self):
-        """Lagar personen kvitterat, oavsett version."""
+    def _ack_required_sources(self):
+        """De dokument personens roller kräver en kvittering för.
+
+        ⚠ Frågar registret, inte en hårdkodad modell. Den första versionen
+        skrev `self.env["document.law"]` på fyra ställen, vilket gjorde
+        knappen till en KeyError i varje installation utan document_law —
+        inklusive en som bara har document_ack_page. En kvitteringsmodul som
+        bara fungerar med en specifik källdokumenttyp är inte en
+        kvitteringsmodul.
+
+        Returnerar (modell, id)-par, inte en recordset: en recordset kan inte
+        spänna över flera modeller, och `document.page(2) | document.law(3)`
+        kastar "inconsistent models". Reference-fältet lagrar just det paret,
+        så det är rätt form hela vägen.
+
+        Urvalet är detsamma som räknarna visar: en källa vars
+        `ack_required_role_ids` omfattar personen. Modeller utan det fältet
+        hoppas över — de kan inte uttrycka ett rollkrav.
+        """
         self.ensure_one()
-        return {
-            a.source.id for a in self.acknowledgement_ids
-            if a.state == "done"
-            and a.source
-            and a.source._name == "document.law"
-        }
+        Source = self.env["document.acknowledgement.source"]
+        required = []
+        for model_name in Source._ack_source_models():
+            model = self.env[model_name]
+            if "ack_required_role_ids" not in model._fields:
+                continue
+            domain = [("ack_required_role_ids", "!=", False)]
+            # document.law har en bedömning som avgör om lagen är relevant.
+            # Utan filtret skapas kvitteringar för lagar ingen bedömt.
+            if "assessment" in model._fields:
+                domain.append(("assessment", "=", "relevant"))
+            for record in model.search(domain).filtered(
+                    lambda rec: self._requires_document(rec)):
+                required.append((record._name, record.id))
+        return required
 
     @api.depends("acknowledgement_ids", "acknowledgement_ids.is_stale",
                  "acknowledgement_ids.state")
@@ -192,7 +218,16 @@ class HrEmployee(models.Model):
 
 
     def action_create_acknowledgements(self):
-        Law = self.env["document.law"]
+        """Skapa kvitteringar för de dokument personens roller kräver.
+
+        Idempotent: en post skapas bara om personen inte redan har en för
+        dokumentet, oavsett version. Att köra igen gör ingenting, vilket är
+        hela poängen — knappen trycks på av misstag och av flera.
+
+        Källorna frågas ur registret (se _ack_required_sources), inte ur en
+        hårdkodad modell. Den första versionen band knappen till
+        document.law och kastade KeyError i varje installation utan den.
+        """
         Ack = self.env["document.acknowledgement"]
         created = 0
 
@@ -205,26 +240,27 @@ class HrEmployee(models.Model):
                 ["ack_role_ids", "acknowledgement_ids"])
             if not employee.ack_role_ids:
                 continue
-            laws = Law.search([
-                ("assessment", "=", "relevant"),
-                ("ack_required_role_ids", "!=", False),
-            ]).filtered(lambda l: employee._requires_document(l))
+
+            required = employee._ack_required_sources()
 
             # mapped() kan inte följa ett Reference-fält — det är ingen
-            # relation i ORM:ens mening. Id:na plockas ut för hand.
+            # relation i ORM:ens mening. Nyckeln måste vara (modell, id),
+            # inte bara id: en lag och en sida kan ha samma id.
             already = {
-                a.source.id for a in employee.acknowledgement_ids
-                if a.source and a.source._name == "document.law"
+                (a.source._name, a.source.id)
+                for a in employee.acknowledgement_ids
+                if a.source
             }
-            missing = laws.filtered(lambda l: l.id not in already)
+            missing = [
+                pair for pair in required if pair not in already]
             if not missing:
                 continue
 
             Ack.create([{
                 "employee_id": employee.id,
-                "source": "document.law,%s" % law.id,
+                "source": "%s,%s" % pair,
                 "state": "pending",
-            } for law in missing])
+            } for pair in missing])
             created += len(missing)
 
         if created:

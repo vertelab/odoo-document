@@ -205,3 +205,70 @@ class TestPageAcknowledgement(TransactionCase):
         if page.history_head:
             self.skipTest("create() gav sidan historik i den här versionen")
         self.assertFalse(page._ack_version_label())
+
+
+@tagged("post_install", "-at_install")
+class TestEmployeeCreatesForPages(TransactionCase):
+    """The button on hr.employee must not be tied to one document type.
+
+    When it was, `action_create_acknowledgements` read
+    self.env["document.law"] on four lines and raised KeyError in any
+    installation without document_law — including one that only has pages.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Page = cls.env["document.page"]
+        cls.Role = cls.env["document.ack.role"]
+        cls.all_staff = cls.Role.search([("code", "=", "all_staff")], limit=1)
+
+        cls.page = cls.Page.create({
+            "name": "Rutin som kräver kvittering",
+            "type": "content",
+            "content": "<p>Läs denna</p>",
+        })
+        cls.page.write({"ack_required_role_ids": [(6, 0, cls.all_staff.ids)]})
+
+        cls.employee = cls.env["hr.employee"].create({
+            "name": "Cecilia Testsson",
+            "company_id": cls.env.company.id,
+        })
+        cls.employee.write({
+            "ack_role_ids": [(6, 0, cls.all_staff.ids)],
+            "ack_role_manual": True,
+        })
+
+    def test_button_does_not_require_document_law(self):
+        """No KeyError when document.law is absent, whatever is installed."""
+        self.employee.action_create_acknowledgements()
+
+    def test_button_creates_acknowledgements_for_a_page(self):
+        self.employee.action_create_acknowledgements()
+        self.employee.invalidate_recordset()
+        sources = {
+            (ack.source._name, ack.source.id)
+            for ack in self.employee.acknowledgement_ids
+            if ack.source
+        }
+        self.assertIn(
+            ("document.page", self.page.id), sources,
+            "knappen ska skapa kvitteringar för sidor, inte bara lagar")
+
+    def test_button_is_idempotent(self):
+        self.employee.action_create_acknowledgements()
+        self.employee.invalidate_recordset()
+        count = len(self.employee.acknowledgement_ids)
+        self.employee.action_create_acknowledgements()
+        self.employee.invalidate_recordset()
+        self.assertEqual(len(self.employee.acknowledgement_ids), count)
+
+    def test_required_sources_returns_pairs(self):
+        """A recordset cannot span models; the answer is (model, id) pairs."""
+        required = self.employee._ack_required_sources()
+        self.assertTrue(required)
+        for pair in required:
+            self.assertIsInstance(pair, tuple)
+            self.assertEqual(len(pair), 2)
+            self.assertIsInstance(pair[0], str)
+            self.assertIsInstance(pair[1], int)
