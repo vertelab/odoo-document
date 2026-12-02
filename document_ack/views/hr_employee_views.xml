@@ -49,14 +49,11 @@
                         invisible="ack_total_count == 0 and ack_due_count == 0">
                     <div class="o_stat_info">
                         <span class="o_stat_value">
-                            <field name="ack_total_count"
-                                   title="Antal dokument som kräver din kvittering"/>
+                            <field name="ack_total_count"/>
                             <span class="text-muted"> / </span>
-                            <field name="ack_due_count"
-                                   title="Antal dokument du ännu inte kvitterat"/>
+                            <field name="ack_due_count"/>
                             <span class="text-muted"> / </span>
-                            <field name="ack_stale_count"
-                                   title="Antal dokument där lagen ändrats sedan du kvitterade"/>
+                            <field name="ack_stale_count"/>
                         </span>
                         <span class="o_stat_text">Granskningar</span>
                     </div>
@@ -74,6 +71,14 @@
                        groups="hr.group_hr_user"/>
                 <field name="ack_role_manual" invisible="not ack_role_ids"
                        groups="hr.group_hr_user"/>
+                <button name="action_create_acknowledgements"
+                        type="object"
+                        string="Skapa kvitteringar"
+                        class="btn-link"
+                        icon="fa-plus-circle"
+                        groups="hr.group_hr_user"
+                        invisible="not ack_role_ids"
+                        help="Skapar kvitteringar för de dokument personens roller kräver. Finns de redan händer ingenting."/>
             </xpath>
         </field>
     </record>

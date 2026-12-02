@@ -118,13 +118,12 @@ class HrEmployee(models.Model):
     def _acknowledged_law_ids(self):
         """Lagar personen kvitterat, oavsett version."""
         self.ensure_one()
-        return set(
-            self.acknowledgement_ids.filtered(
-                lambda a: a.state == "done"
-                and a.source
-                and a.source._name == "document.law"
-            ).mapped("source.id")
-        )
+        return {
+            a.source.id for a in self.acknowledgement_ids
+            if a.state == "done"
+            and a.source
+            and a.source._name == "document.law"
+        }
 
     @api.depends("acknowledgement_ids", "acknowledgement_ids.is_stale",
                  "acknowledgement_ids.state")
@@ -192,6 +191,60 @@ class HrEmployee(models.Model):
         )
 
 
+    def action_create_acknowledgements(self):
+        Law = self.env["document.law"]
+        Ack = self.env["document.acknowledgement"]
+        created = 0
+
+        for employee in self:
+            if not employee.ack_role_ids:
+                continue
+            laws = Law.search([
+                ("assessment", "=", "relevant"),
+                ("ack_required_role_ids", "!=", False),
+            ]).filtered(lambda l: employee._requires_document(l))
+
+            # mapped() kan inte följa ett Reference-fält — det är ingen
+            # relation i ORM:ens mening. Id:na plockas ut för hand.
+            already = {
+                a.source.id for a in employee.acknowledgement_ids
+                if a.source and a.source._name == "document.law"
+            }
+            missing = laws.filtered(lambda l: l.id not in already)
+            if not missing:
+                continue
+
+            Ack.create([{
+                "employee_id": employee.id,
+                "source": "document.law,%s" % law.id,
+                "state": "pending",
+            } for law in missing])
+            created += len(missing)
+
+        if created:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": "Kvitteringar skapade",
+                    "message": "%s nya poster." % created,
+                    "type": "success",
+                    "sticky": False,
+                },
+            }
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": "Inget att skapa",
+                "message": "Alla dokument personen omfattas av har redan en "
+                           "kvittering.",
+                "type": "info",
+                "sticky": False,
+            },
+        }
+
+
 class ResUsers(models.Model):
     """The same acknowledgement counts, for My Profile.
 
@@ -234,3 +287,12 @@ class ResUsers(models.Model):
         """
         self.ensure_one()
         return self.ack_employee_id.action_open_acknowledgements()
+
+    # ── Skapa kvitteringar ────────────────────────────────────────────
+    #
+    # Knappen under personalgrupperna. Skapar poster för de dokument
+    # personens roller kräver — samma urval som ack_due_count räknar.
+    #
+    # Idempotent: en post skapas bara om personen inte redan har en för
+    # dokumentet, oavsett version. Att köra igen gör ingenting, vilket är
+    # hela poängen — knappen trycks på av misstag och av flera.
