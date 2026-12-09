@@ -361,6 +361,24 @@ class DmsDocumentWizard(models.TransientModel):
         if self.template_source != "dms":
             self.template_id = False
 
+    def _template_for_creator(self):
+        """Return the template object to hand to the creator, or None.
+
+        The wizard knows the `blank` and `dms` sources; a module that can
+        start from something else overrides this method, handles its own
+        source, and calls `super()` for the rest. That keeps the source list
+        and the source *handling* in the same module — a source offered
+        without handling would be a dead radio button.
+        """
+        self.ensure_one()
+        if self.template_source == "dms":
+            if not self.template_id:
+                raise UserError(
+                    _("Choose a DMS template, or switch to a blank document.")
+                )
+            return self.template_id
+        return None
+
     def action_create(self):
         """Create the document and open it."""
         self.ensure_one()
@@ -372,13 +390,7 @@ class DmsDocumentWizard(models.TransientModel):
                 )
             )
 
-        template = None
-        if self.template_source == "dms":
-            if not self.template_id:
-                raise UserError(
-                    _("Choose a DMS template, or switch to a blank document.")
-                )
-            template = self.template_id
+        template = self._template_for_creator()
 
         # Access is a property of the DIRECTORY in DMS, not of the file. So
         # "set it yourself" means adding groups to the folder — which affects

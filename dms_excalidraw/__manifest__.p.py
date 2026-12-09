@@ -43,7 +43,7 @@ Refreshing it from the upstream catalogue is opt-in
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
-    "version": "2.7.1",
+    "version": "2.7.2",
     "depends": ["dms", "dms_webdav"],
     "data": [
         # #if VERSION < "20.0"
