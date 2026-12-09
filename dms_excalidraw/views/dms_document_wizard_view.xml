@@ -28,12 +28,16 @@
                         required="template_source == 'dms'"
                         options="{'no_create': True, 'no_open': True}"
                     />
-                    <field
-                        name="office_template_id"
-                        invisible="template_source != 'office_form'"
-                        required="template_source == 'office_form'"
-                        options="{'no_create': True, 'no_open': True}"
-                    />
+                    <!--
+                        No `office_template_id` here. That field named the
+                        model `euro_office.odoo.templates`, which this module
+                        does not depend on; Odoo replaced the comodel with its
+                        `_unknown` stub and every read of the form raised
+                        `'_unknown' object has no attribute 'id'`, killing the
+                        dialog. A module that owns such a model adds its own
+                        field and its own `template_source` entry — see
+                        `euro_office_odoo_templates`.
+                    -->
                 </group>
                 <group string="Organisation">
                     <field name="category_id" options="{'no_create': True}" />

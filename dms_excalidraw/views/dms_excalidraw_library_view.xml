@@ -33,7 +33,7 @@
                         type="object"
                         string="Sync now"
                         icon="fa-refresh"
-                        groups="group_dms_excalidraw_library_manager"
+                        groups="dms_excalidraw.group_dms_excalidraw_library_manager"
                         confirm="Fetch the upstream catalogue index and update the library list? Libraries removed upstream are deactivated, not deleted."
                     />
                 </header>

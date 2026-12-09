@@ -189,12 +189,28 @@ class DmsDocumentWizard(models.TransientModel):
         "('extension', '=', document_type)]",
         help="A document in DMS marked as a template.",
     )
-    office_template_id = fields.Many2one(
-        "euro_office.odoo.templates",
-        string="Euro-Office form template",
-        help="A fillable PDF form from Euro-Office Templates. The form is "
-        "used as the starting point; filling it in is done in the editor.",
-    )
+    # ⚠️ NO `office_template_id` HERE. The comodel
+    # `euro_office.odoo.templates` belongs to `euro_office_odoo_templates`,
+    # which is NOT installed in every database and is not a dependency of
+    # this module. Declaring the field anyway made Odoo log
+    #
+    #     Field dms.document.wizard.office_template_id with unknown
+    #     comodel_name 'euro_office.odoo.templates'
+    #
+    # and replace the comodel with the `_unknown` stub. The field then
+    # returned an `_unknown` recordset, and every read of it raised
+    #
+    #     AttributeError: '_unknown' object has no attribute 'id'
+    #
+    # from `Many2one.convert_to_read`. Because the web client reads the WHOLE
+    # form on every onchange, that killed the "New document" dialog itself —
+    # for whiteboards and office documents too, not just for the missing
+    # feature. Verified in wellanderswardrobe-stage 2026-12-09.
+    #
+    # The Euro-Office form source is therefore contributed by the module that
+    # owns the model; see `dms_document_creator_euro_office` in
+    # `euro_office_odoo_templates`. That module also extends
+    # `_selection_template_source()` and the wizard view.
     category_id = fields.Many2one(
         "dms.category",
         string="Category",
@@ -250,22 +266,19 @@ class DmsDocumentWizard(models.TransientModel):
     def _selection_template_source(self):
         """What the new document starts from.
 
-        `blank`        the shipped empty file
-        `dms`          a `dms.file` marked `is_document_template`
-        `office_form`  a fillable form from `euro_office.odoo.templates`
+        `blank`  the shipped empty file
+        `dms`    a `dms.file` marked `is_document_template`
 
-        The third option only appears when that module is installed: it is
-        a different feature (Odoo fields inside a PDF form), not another
-        way to store a blank document. Keeping them apart in the UI avoids
-        the impression that they are interchangeable.
+        A module that can start from something else adds its own entry here
+        with `super()`. The Euro-Office form source lives in
+        `euro_office_odoo_templates`, which owns that model — this module must
+        not name a model it does not depend on (see the comment on the
+        fields above; that mistake broke the whole dialog).
         """
-        sources = [
+        return [
             ("blank", _("Blank document")),
             ("dms", _("DMS template")),
         ]
-        if "euro_office.odoo.templates" in self.env:
-            sources.append(("office_form", _("Euro-Office form")))
-        return sources
 
     @api.model
     def _selection_document_type(self):
@@ -347,8 +360,6 @@ class DmsDocumentWizard(models.TransientModel):
         """Only the field for the chosen source stays filled."""
         if self.template_source != "dms":
             self.template_id = False
-        if self.template_source != "office_form":
-            self.office_template_id = False
 
     def action_create(self):
         """Create the document and open it."""
@@ -368,12 +379,6 @@ class DmsDocumentWizard(models.TransientModel):
                     _("Choose a DMS template, or switch to a blank document.")
                 )
             template = self.template_id
-        elif self.template_source == "office_form":
-            if not self.office_template_id:
-                raise UserError(
-                    _("Choose a Euro-Office form, or switch to a blank document.")
-                )
-            template = self.office_template_id
 
         # Access is a property of the DIRECTORY in DMS, not of the file. So
         # "set it yourself" means adding groups to the folder — which affects
