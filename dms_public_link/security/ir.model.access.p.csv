@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dms_public_link_user,dms.public.link user,model_dms_public_link,dms.group_dms_user,1,0,0,0
+access_dms_public_link_manager,dms.public.link manager,model_dms_public_link,dms.group_dms_manager,1,1,1,1
+access_dms_public_link_access_user,dms.public.link.access user,model_dms_public_link_access,dms.group_dms_user,1,0,0,0
+access_dms_public_link_access_manager,dms.public.link.access manager,model_dms_public_link_access,dms.group_dms_manager,1,0,0,1
+access_dms_public_link_attempt_manager,dms.public.link.attempt manager,model_dms_public_link_attempt,dms.group_dms_manager,1,0,0,1

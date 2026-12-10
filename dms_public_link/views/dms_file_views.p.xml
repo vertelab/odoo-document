@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright (C) 2026 Vertel Sverige AB
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html). -->
+<odoo>
+
+    <!--
+      The button goes in the button box, not the header. dms_project already
+      puts a "Share" button in the header of the same form, and two
+      oe_highlight buttons in one header compete for the eye: "Share" (portal
+      partner) and "Public Link" (anonymous token) are different things and
+      the stat button reads as a count, which is what it is.
+    -->
+    <record id="view_dms_file_form_public_link" model="ir.ui.view">
+        <field name="name">dms.file.form.inherit.public.link</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <button type="object" name="action_create_public_link"
+                        class="oe_stat_button" icon="fa-link">
+                    <span class="o_stat_text">Public</span>
+                    <span class="o_stat_text">Link</span>
+                </button>
+                <button type="object" name="action_view_public_links"
+                        class="oe_stat_button" icon="fa-list"
+                        invisible="public_link_count == 0">
+                    <field string="Links" name="public_link_count"
+                           widget="statinfo" />
+                </button>
+                <button type="object" name="action_view_public_link_access"
+                        class="oe_stat_button" icon="fa-history">
+                    <span class="o_stat_text">Access</span>
+                    <span class="o_stat_text">Log</span>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

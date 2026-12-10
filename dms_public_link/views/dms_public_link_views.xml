@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright (C) 2026 Vertel Sverige AB
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html). -->
+<odoo>
+
+    <record id="view_dms_public_link_list" model="ir.ui.view">
+        <field name="name">dms.public.link.list</field>
+        <field name="model">dms.public.link</field>
+        <field name="arch" type="xml">
+            <list string="Public Links">
+                <field name="name" />
+                <field name="resource_name" />
+                <field name="is_drop" />
+                <field name="state" widget="badge"
+                       decoration-success="state == 'active'"
+                       decoration-danger="state == 'revoked'"
+                       decoration-warning="state == 'expired'" />
+                <field name="expires_at" />
+                <field name="download_count" />
+                <field name="max_downloads" />
+                <field name="created_by" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dms_public_link_form" model="ir.ui.view">
+        <field name="name">dms.public.link.form</field>
+        <field name="model">dms.public.link</field>
+        <field name="arch" type="xml">
+            <form string="Public Link">
+                <header>
+                    <button name="action_revoke" type="object" string="Revoke"
+                            class="oe_highlight"
+                            invisible="state != 'active'" />
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="active,expired,revoked" />
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" />
+                            <field name="resource_model" readonly="1" invisible="1" />
+                            <field name="resource_id" readonly="1" invisible="1" />
+                            <field name="resource_name" readonly="1" />
+                            <field name="is_drop" />
+                        </group>
+                        <group>
+                            <field name="expires_at" />
+                            <field name="max_downloads" />
+                            <field name="download_count" />
+                            <field name="delete_file_on_expiry" />
+                        </group>
+                    </group>
+                    <group string="Protection">
+                        <field name="password" password="True"
+                               help="Leave empty for a link that needs only the token." />
+                    </group>
+                    <group string="Audit">
+                        <field name="created_by" />
+                        <field name="revoked_at" />
+                        <field name="url" readonly="1"
+                               help="Shown once, at creation. The token is not stored." />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_dms_public_link_search" model="ir.ui.view">
+        <field name="name">dms.public.link.search</field>
+        <field name="model">dms.public.link</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="resource_name" />
+                <filter name="active_links" string="Active"
+                        domain="[('state', '=', 'active')]" />
+                <filter name="drops" string="Upload only"
+                        domain="[('is_drop', '=', True)]" />
+                <separator />
+                <filter name="expired" string="Expired"
+                        domain="[('state', '=', 'expired')]" />
+                <filter name="revoked" string="Revoked"
+                        domain="[('state', '=', 'revoked')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_state" string="State"
+                            context="{'group_by': 'state'}" />
+                    <filter name="group_resource" string="Resource type"
+                            context="{'group_by': 'resource_model'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_dms_public_link_access_list" model="ir.ui.view">
+        <field name="name">dms.public.link.access.list</field>
+        <field name="model">dms.public.link.access</field>
+        <field name="arch" type="xml">
+            <list string="Access Log" create="false" edit="false">
+                <field name="access_date" />
+                <field name="link_label" />
+                <field name="resource_name" />
+                <field name="outcome" widget="badge"
+                       decoration-success="outcome == 'ok'"
+                       decoration-danger="outcome != 'ok'" />
+                <field name="source_address" />
+                <field name="user_agent" optional="hide" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_dms_public_link_access_search" model="ir.ui.view">
+        <field name="name">dms.public.link.access.search</field>
+        <field name="model">dms.public.link.access</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="link_label" />
+                <field name="resource_name" />
+                <field name="source_address" />
+                <filter name="served" string="Served"
+                        domain="[('outcome', '=', 'ok')]" />
+                <filter name="refused" string="Refused"
+                        domain="[('outcome', '!=', 'ok')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_outcome" string="Outcome"
+                            context="{'group_by': 'outcome'}" />
+                    <filter name="group_date" string="Date"
+                            context="{'group_by': 'access_date:day'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dms_public_link" model="ir.actions.act_window">
+        <field name="name">Public Links</field>
+        <field name="res_model">dms.public.link</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_dms_public_link_access" model="ir.actions.act_window">
+        <field name="name">Access Log</field>
+        <field name="res_model">dms.public.link.access</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>
