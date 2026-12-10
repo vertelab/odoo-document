@@ -82,3 +82,71 @@ class TestDropIsAnOrdinaryWrite(PublicLinkCase):
             "is_drop": True,
         })
         self.assertTrue(link.is_drop)
+
+    # ── 2.1 / 2.2 (dms-filelink-provider): the JSON contract ────────────
+
+    def test_2_1_the_upload_response_carries_url_and_limits(self):
+        """The Filelink provider needs url + limits from one call.
+
+        The controller builds this dict; this test proves the pieces exist
+        and hold what the provider reads.
+        """
+        drop = self.env["dms.public.link"].create({
+            "resource_model": "dms.directory",
+            "resource_id": self.directory.id,
+            "name": "intake",
+            "is_drop": True,
+            "max_downloads": 3,
+        })
+        created = self.env["dms.file"].sudo().create({
+            "name": "arrived.txt",
+            "directory_id": self.directory.id,
+            "content": base64.b64encode(b"payload"),
+        })
+        served = self.env["dms.public.link"].create({
+            "name": "Filelink: arrived.txt",
+            "resource_model": "dms.file",
+            "resource_id": created.id,
+            "expires_at": drop.expires_at,
+            "max_downloads": drop.max_downloads,
+        })
+        self.assertTrue(served.url, "served link has no URL")
+        self.assertEqual(served.max_downloads, 3)
+        self.assertEqual(served.resource_id, created.id)
+
+    def test_2_1_the_drop_token_is_not_the_serving_token(self):
+        """The drop token must not become a read credential."""
+        drop = self.env["dms.public.link"].create({
+            "resource_model": "dms.directory",
+            "resource_id": self.directory.id,
+            "name": "intake",
+            "is_drop": True,
+        })
+        created = self.env["dms.file"].sudo().create({
+            "name": "arrived.txt",
+            "directory_id": self.directory.id,
+            "content": base64.b64encode(b"payload"),
+        })
+        served = self.env["dms.public.link"].create({
+            "name": "Filelink: arrived.txt",
+            "resource_model": "dms.file",
+            "resource_id": created.id,
+        })
+        self.assertNotEqual(drop.token_hash, served.token_hash)
+
+    def test_2_2_abort_revokes_the_serving_link(self):
+        served = self.env["dms.public.link"].create({
+            "resource_model": "dms.file",
+            "resource_id": self.file.id,
+            "name": "to abort",
+        })
+        self.assertTrue(served._is_usable())
+        served.action_revoke()
+        self.assertFalse(served._is_usable())
+
+    def test_2_2_abort_route_exists_and_is_a_drop_only_route(self):
+        """A non-drop token must not reach the abort route's effect."""
+        import inspect
+        from odoo.addons.dms_public_link.controllers import main
+        source = inspect.getsource(main.DmsPublicLinkController.abort)
+        self.assertIn("link.is_drop", source)

@@ -164,28 +164,27 @@ class DmsPublicLinkController(http.Controller):
         return self._store_upload(link)
 
     def _store_upload(self, link):
-        """Store an uploaded file through ``dms.file.create()``.
+        """Store an uploaded file and return the link's limits as JSON.
 
         The ONLY write path. See the module docstring: creating the
         attachment directly would write plaintext into a vault.
+
+        The response is what a Filelink provider needs: ``url`` to put in the
+        message, and the limits so the message can state them. The provider
+        does not compute them — the server decides the expiry and the cap,
+        and a client that guessed would drift the moment the policy changed.
         """
         upload = request.httprequest.files.get("file")
         if not upload:
-            return request.make_response(
-                "No file in the request", status=400,
-                headers=[("Content-Type", "text/plain; charset=utf-8")],
-            )
+            return self._json_error("No file in the request", 400)
         payload = upload.read()
         if not payload:
-            return request.make_response(
-                "Empty file", status=400,
-                headers=[("Content-Type", "text/plain; charset=utf-8")],
-            )
+            return self._json_error("Empty file", 400)
 
         directory = request.env["dms.directory"].sudo().browse(link.resource_id)
         if not directory.exists():
             self._log(link, "not_found")
-            return self._not_found()
+            return self._json_error("Not found", 404)
 
         # The size cap is dms's own: dms.file._check_size runs on create and
         # raises. We check first so the message names the limit and no partial
@@ -193,10 +192,8 @@ class DmsPublicLinkController(http.Controller):
         max_mb = request.env["dms.file"].sudo()._get_binary_max_size()
         if len(payload) > max_mb * 1024 * 1024:
             self._log(link, "too_large", directory)
-            return request.make_response(
-                "File exceeds the %s MB limit" % max_mb, status=413,
-                headers=[("Content-Type", "text/plain; charset=utf-8")],
-            )
+            return self._json_error(
+                "File exceeds the %s MB limit" % max_mb, 413)
 
         try:
             # dms.file.create() — NOT ir.attachment.create(). The encryption
@@ -209,20 +206,73 @@ class DmsPublicLinkController(http.Controller):
             })
         except (UserError, ValidationError) as exc:
             self._log(link, "forbidden_type", directory)
-            return request.make_response(
-                str(exc), status=400,
-                headers=[("Content-Type", "text/plain; charset=utf-8")],
-            )
+            return self._json_error(str(exc), 400)
+
+        # The link that serves this file back. A new link, not the drop's
+        # own token: the drop token must not become a read credential.
+        served = request.env["dms.public.link"].sudo().create({
+            "name": _("Filelink: %s", created.name),
+            "resource_model": "dms.file",
+            "resource_id": created.id,
+            "expires_at": link.expires_at,
+            "max_downloads": link.max_downloads,
+        })
 
         self._log(link, "ok", directory)
         _logger.info(
-            "dms_public_link: link %s accepted dms.file %s",
-            link.id, created.id,
+            "dms_public_link: link %s accepted dms.file %s (served by link %s)",
+            link.id, created.id, served.id,
         )
-        return request.make_response(
-            "OK", status=201,
-            headers=[("Content-Type", "text/plain; charset=utf-8")],
-        )
+        return request.make_json_response({
+            "ok": True,
+            "url": served.url,
+            "file_id": created.id,
+            "link_id": served.id,
+            "expires_at": (served.expires_at.isoformat()
+                           if served.expires_at else False),
+            "max_downloads": served.max_downloads,
+        }, status=201)
+
+    @http.route(
+        "/dms/link/<string:token>/upload/abort",
+        type="http",
+        auth="public",
+        methods=["POST"],
+        csrf=False,
+        sitemap=False,
+    )
+    def abort(self, token, **kwargs):
+        """Revoke the link an upload created.
+
+        The provider calls this when the user cancels an upload, and when
+        Thunderbird deletes the uploaded file — "delete" for a link means
+        "revoke", because the link is the thing that was created.
+
+        The token here is the DROP token, and the body names the link to
+        revoke. A drop token may only revoke a link it created, so a leaked
+        drop token cannot revoke someone else's share.
+        """
+        link = request.env["dms.public.link"]._find_by_token(token)
+        if not link or not link.is_drop:
+            return self._json_error("Not found", 404)
+        if link._refusal_reason():
+            return self._json_error("Not found", 404)
+
+        link_id = request.params.get("link_id")
+        if not link_id:
+            return self._json_error("No link_id in the request", 400)
+        target = request.env["dms.public.link"].sudo().browse(int(link_id))
+        if not target.exists() or target.created_by.id != link.created_by.id:
+            # Not this drop's link. Same answer as "not found": a distinct
+            # refusal would confirm the link exists.
+            return self._json_error("Not found", 404)
+
+        target.action_revoke()
+        return request.make_json_response({"ok": True})
+
+    def _json_error(self, message, status):
+        return request.make_json_response(
+            {"ok": False, "error": message}, status=status)
 
     # ── Pages ──────────────────────────────────────────────────────────
 

@@ -59,6 +59,21 @@ OUTCOMES = [
 ]
 
 
+#: Tokens created in this process, by link id.
+#:
+#: NOT a field: an ORM field would be serialised by read() and land in every
+#: log and export. NOT an attribute on the record: Odoo recordsets are
+#: read-only and refuse attribute assignment. This dict has the lifetime the
+#: token should have — it disappears with the worker, and nothing persists it.
+#:
+#: The dict is bounded: create() is the only writer and the controller reads
+#: immediately, so it holds at most the links created since the worker
+#: started. A long-running worker would grow it; the cap below keeps that
+#: bounded without a cron.
+_TOKEN_BY_LINK = {}
+_TOKEN_CACHE_MAX = 1000
+
+
 def hash_token(token):
     """Return the stored form of ``token``.
 
@@ -191,6 +206,7 @@ class DmsPublicLink(models.Model):
              "create() — the token is not stored, so it cannot be rebuilt.",
     )
 
+
     _sql_constraints = [
         ("token_hash_uniq", "unique(token_hash)", "The token must be unique."),
     ]
@@ -230,9 +246,11 @@ class DmsPublicLink(models.Model):
 
     def _compute_url(self):
         for record in self:
-            # The token is not stored. A URL is only meaningful on the record
-            # that create() returns, where the token is still in the context.
-            record.url = self.env.context.get("public_link_url_%s" % record.id)
+            # The token is not stored. A URL is only meaningful while the
+            # token is still in this worker's memory, which is the window
+            # between create() and the caller reading it.
+            token = _TOKEN_BY_LINK.get(record.id)
+            record.url = record._build_url(token) if token else False
 
     # ── Create ─────────────────────────────────────────────────────────
 
@@ -263,14 +281,17 @@ class DmsPublicLink(models.Model):
                 new_vals.pop("password", None)
             prepared.append(new_vals)
         records = super().create(prepared)
-        # One context for the whole recordset. `records | record.with_context()`
-        # would return a recordset whose context is the LAST one set, so a
-        # batch of two links would show the second URL on both.
-        urls = {
-            "public_link_url_%s" % record.id: record._build_url(token)
-            for record, token in zip(records, tokens)
-        }
-        return records.with_context(**urls)
+        # The token travels back on the record, in memory only. A context
+        # key would be lost on the first browse() — which is what the
+        # controller does when it needs the URL after create() returns.
+        for record, token in zip(records, tokens):
+            _TOKEN_BY_LINK[record.id] = token
+        # Bounded: the oldest entries go first. A worker that created more
+        # than _TOKEN_CACHE_MAX links without reading them back is not a
+        # case worth optimising for.
+        while len(_TOKEN_BY_LINK) > _TOKEN_CACHE_MAX:
+            _TOKEN_BY_LINK.pop(next(iter(_TOKEN_BY_LINK)))
+        return records
 
     def write(self, vals):
         """Hash a new password; never store it in clear."""
