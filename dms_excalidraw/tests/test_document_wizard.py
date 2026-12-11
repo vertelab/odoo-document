@@ -95,7 +95,9 @@ class TestDocumentWizard(BaseCommon):
 
     def test_blank_document_is_a_valid_source(self):
         """`blank` and `dms` are offered; nothing else is assumed."""
-        sources = [key for key, _label in self.wizard_model._selection_template_source()]
+        sources = [
+            key for key, _label in self.wizard_model._selection_template_source()
+        ]
         self.assertEqual(sources, ["blank", "dms"])
 
     # ------------------------------------------------------------------
