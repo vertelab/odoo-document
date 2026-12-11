@@ -37,8 +37,27 @@ PREVIEW_CACHE_MAX = 512        # entries; cleared wholesale when exceeded
 PREVIEW_WIDTH_DEFAULT = 256
 PREVIEW_WIDTH_MAX = 2048
 PREVIEW_PARAM = "dms.webdav.preview_enabled"
+READONLY_PARAM = "dms_webdav.readonly"
+
+# Methods that change something. An operator who sets dms_webdav.readonly
+# wants the share to be browsable but not writable -- useful for published
+# or archived material, and for mounting a DMS in a read-only viewer.
+WRITE_METHODS = frozenset(
+    {"PUT", "DELETE", "MKCOL", "MOVE", "COPY", "LOCK", "UNLOCK", "PROPPATCH"}
+)
 
 _PREVIEW_CACHE = {}
+
+
+def _get_param(key, default=""):
+    """Read an ir.config_parameter, on any edition.
+
+    20.0 typed the API: `get_param` was removed in favour of `get_bool`,
+    `get_str` and friends, and `set_param` became `set_bool`/`set_str`.
+    The stored value is the same; only the accessor changed.
+    """
+    params = request.env["ir.config_parameter"].sudo()
+    return params.get_param(key, default)
 
 
 def _preview_enabled():
@@ -48,8 +67,20 @@ def _preview_enabled():
     turn this off without touching code. Defaults to on; `noupdate` on the
     data record means an operator's explicit "off" survives an upgrade.
     """
-    value = request.env["ir.config_parameter"].sudo().get_param(PREVIEW_PARAM)
+    value = _get_param(PREVIEW_PARAM, "1")
     return str(value or "1").lower() not in ("0", "false", "no", "off")
+
+
+def _readonly_enabled():
+    """Whether writes are refused for everybody, including administrators.
+
+    Introduced on 20.0 as a setting that was stored but never read, so
+    ticking "WebDAV Read-only" changed nothing. It is a property of the
+    share, not of the user, which is why it does not consult permissions:
+    an administrator sees the same 403 a visitor does. Default is off.
+    """
+    value = _get_param(READONLY_PARAM, "0")
+    return str(value or "0").lower() in ("1", "true", "yes", "on")
 
 
 def _xml_escape(value):
@@ -133,7 +164,10 @@ def _basic_auth():
     credential = {"type": "password", "login": login, "password": password}
     for db_name in db.exp_list():
         try:
-            auth_info = request.session.authenticate(db_name, credential)
+            # 19.0 changed the signature to authenticate(env, credential) and
+            # stopped taking a database name. Passing one makes it try to
+            # call the string: TypeError: 'str' object is not callable.
+            auth_info = request.session.authenticate(request.env, credential)
             if auth_info.get("uid"):
                 return
             _logger.warning(
@@ -253,6 +287,20 @@ class DmsWebdavController(http.Controller):
         request.update_env(user=request.session.uid)
 
         path = f"/{resource_path}" if resource_path else "/"
+
+        # Read-only share: refuse every write before any route logic runs.
+        # Checked after authentication so an anonymous PUT still gets 401 --
+        # telling an unauthenticated client "forbidden" would confirm the
+        # share exists and is mounted.
+        if method in WRITE_METHODS and _readonly_enabled():
+            _logger.info(
+                "[WebDAV] %s /webdav/%s refused: share is read-only", method, resource_path
+            )
+            return request.make_response(
+                "Forbidden: this WebDAV share is read-only",
+                headers=[("Content-Type", "text/plain; charset=utf-8")],
+                status=403,
+            )
 
         if method == "PROPFIND":
             return self._propfind(path)
