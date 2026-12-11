@@ -79,16 +79,25 @@ press **Revoke**. That works even if the add-on is gone.
 it, upload, check the link, the access log, a revocation, and what each
 failure looks like.
 
-`odoo-filelink/test/contract.test.js` is the half that runs without a client:
-it reads the server's controller source and asserts that every field the
-provider reads is produced, that the route paths match, that the add-on id
-matches the update manifest, and that neither the session nor the password
-reaches a console call.
+Three checks run without Thunderbird:
 
 ```bash
 cd addon/odoo-filelink
-node test/contract.test.js
+./test/run-all.sh
 ```
+
+| Check | What it proves |
+|---|---|
+| `test/contract.test.js` | The add-on and the server agree: every field the provider reads is produced, the route paths match, the add-on id matches the update manifest, credentials never reach a console call |
+| `test/background.test.js` | The add-on's own code: `configured` is re-evaluated when the settings change, the File part is non-empty, the password never reaches storage, a bad login stops before the upload |
+| `web-ext lint --self-hosted` | The manifest is valid for a self-distributed add-on |
+
+**What none of them can check:** what Thunderbird does with a File, how a
+window looks, whether the session cookie is sent. Every defect in this
+add-on so far was found in a real client — `configured` never set, `%S`
+instead of `$1`, a clipped window. The mock catches the ones that are
+mistakes in our code; it cannot catch the ones that are Thunderbird's
+behaviour.
 
 ## Installing
 

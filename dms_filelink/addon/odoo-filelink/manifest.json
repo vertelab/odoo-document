@@ -3,6 +3,7 @@
   "default_locale": "en",
   "name": "__MSG_extensionName__",
   "version": "1.0.0",
+  "license": "MPL-2.0",
   "author": "Vertel Sverige AB",
   "description": "__MSG_extensionDescription__",
   "homepage_url": "https://vertel.se",
