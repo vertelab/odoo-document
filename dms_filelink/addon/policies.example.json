@@ -1,0 +1,19 @@
+{
+  "policies": {
+    "Extensions": {
+      "Install": ["https://dms.example.com/odoo-filelink.xpi"]
+    },
+    "ExtensionSettings": {
+      "odoo-filelink@vertel.se": {
+        "installation_mode": "force_installed"
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "odoo-filelink@vertel.se": {
+          "baseUrl": "https://dms.example.com"
+        }
+      }
+    }
+  }
+}

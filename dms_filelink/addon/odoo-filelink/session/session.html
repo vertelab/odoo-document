@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Odoo Filelink</title>
+<style>
+:root { --text:#1a1a2e; --muted:#666; --border:#e0e0e0; --accent:#1976d2; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+       padding:20px; color:var(--text); line-height:1.5; }
+h1 { font-size:1.1rem; margin-bottom:6px; }
+p.sub { color:var(--muted); font-size:.9rem; margin-bottom:16px; }
+label { display:block; font-weight:600; margin-bottom:4px; }
+input { width:100%; padding:8px 10px; font-size:1rem;
+        border:1px solid var(--border); border-radius:6px; }
+.buttons { margin-top:18px; display:flex; gap:10px; justify-content:flex-end; }
+button { padding:8px 18px; font-size:1rem; border-radius:6px; cursor:pointer;
+         border:0; }
+button.primary { background:var(--accent); color:#fff; }
+button.secondary { background:#eee; color:var(--text); }
+.error { color:#c62828; margin-top:10px; min-height:1.3em; font-size:.9rem; }
+</style>
+</head>
+<body>
+<h1>Odoo Filelink</h1>
+<p class="sub" id="sub"></p>
+
+<form id="session">
+  <label for="password" data-i18n="sessionPassword">Password</label>
+  <input type="password" id="password" autocomplete="current-password"
+         autofocus required />
+  <p class="error" id="error"></p>
+  <div class="buttons">
+    <button type="button" class="secondary" id="cancel"
+            data-i18n="sessionCancel">Cancel</button>
+    <button type="submit" class="primary"
+            data-i18n="sessionSignIn">Sign in</button>
+  </div>
+</form>
+
+<script src="session.js"></script>
+</body>
+</html>

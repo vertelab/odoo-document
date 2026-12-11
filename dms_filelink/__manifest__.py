@@ -52,6 +52,14 @@ No federated sharing (Odoo has no federation model). No public editing (an
 edit needs an author, and an author needs an account). No analytics
 dashboard — the log answers "who saw this", a dashboard is reporting.
 
+THE ADD-ON LIVES IN addon/
+================================
+The Thunderbird add-on that this module distributes is in ``addon/`` —
+source, tests and manual test. The signed ``.xpi`` is served from
+``static/addon/`` by ``GET /odoo-filelink.xpi``; the deploy puts it there.
+The module is what distributes and hosts the add-on, so the source sits
+inside it rather than in a separate repo.
+
 THE DROP IS AN ORDINARY WRITE
 =============================
 The drop calls ``dms.file.create()`` and nothing else, so every storage and

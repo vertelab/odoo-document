@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "Odoo Filelink",
+    "description": "Tilläggets namn."
+  },
+  "extensionDescription": {
+    "message": "Ladda upp stora bilagor till en Odoo-drop och skicka en länk i stället.",
+    "description": "Tilläggets beskrivning."
+  },
+  "composeActionButtonTitle": {
+    "message": "DMS Filelink — bifoga en fil för att börja",
+    "description": "Verktygstipset för knappen i skrivfönstret."
+  },
+  "composeActionButtonLabel": {
+    "message": "DMS",
+    "description": "Etiketten på knappen i skrivfönstret."
+  },
+  "optionsTitle": {
+    "message": "Inställningar för Odoo Filelink"
+  },
+  "optionsIntro": {
+    "message": "Ange adressen till er Odoo-instans och ert eget användarnamn. Lösenordet används en gång för att verifiera inloggningen och sparas inte — du får ange det igen när Thunderbird startas om."
+  },
+  "optionsBaseUrl": {
+    "message": "Odoo basadress"
+  },
+  "optionsBaseUrlHelp": {
+    "message": "Till exempel https://dms.example.com — utan avslutande snedstreck, utan sökväg."
+  },
+  "optionsSave": {
+    "message": "Spara"
+  },
+  "optionsSaved": {
+    "message": "Sparat."
+  },
+  "optionsInvalidUrl": {
+    "message": "Det är ingen giltig http(s)-adress."
+  },
+  "optionsManagedByPolicy": {
+    "message": "Basadressen är satt av organisationens policy och kan inte ändras här."
+  },
+  "errorNotConfigured": {
+    "message": "DMS Filelink är inte konfigurerat. Öppna tilläggets inställningar och ange basadress och drop-token."
+  },
+  "errorUploadFailed": {
+    "message": "Uppladdningen misslyckades: %S"
+  },
+  "errorNoUrl": {
+    "message": "Servern tog emot filen men returnerade ingen länk."
+  },
+  "notifUploadStarted": {
+    "message": "Laddar upp %S till DMS…"
+  },
+  "notifUploadDone": {
+    "message": "%S uppladdad. Länken går ut %S."
+  },
+  "notifUploadAborted": {
+    "message": "Uppladdningen av %S avbröts."
+  },
+  "sessionIntro": {
+    "message": "Logga in i Odoo som %S. Lösenordet används en gång och sparas inte."
+  },
+  "sessionIntroNoLogin": {
+    "message": "Logga in i Odoo. Lösenordet används en gång och sparas inte."
+  },
+  "sessionPassword": {
+    "message": "Lösenord"
+  },
+  "sessionCancel": {
+    "message": "Avbryt"
+  },
+  "sessionSignIn": {
+    "message": "Logga in"
+  },
+  "errorSessionExpired": {
+    "message": "Odoo-sessionen har gått ut. Försök igen."
+  },
+  "limitsTitle": {
+    "message": "Hur länge ska länken finnas?"
+  },
+  "limitsDays": {
+    "message": "Dagar"
+  },
+  "limitsDaysHelp": {
+    "message": "Högst %S dagar."
+  },
+  "limitsDownloads": {
+    "message": "Nedladdningar"
+  },
+  "limitsDownloadsHelp": {
+    "message": "Högst %S. 0 betyder obegränsat."
+  },
+  "limitsDownloadsUnlimited": {
+    "message": "0 betyder obegränsat."
+  },
+  "limitsCancel": {
+    "message": "Avbryt"
+  },
+  "limitsUpload": {
+    "message": "Ladda upp"
+  },
+  "optionsLogin": {
+    "message": "Användarnamn"
+  },
+  "optionsLoginHelp": {
+    "message": "Din Odoo-inloggning, oftast din e-postadress."
+  },
+  "optionsPassword": {
+    "message": "Lösenord"
+  },
+  "optionsPasswordHelp": {
+    "message": "Används en gång för att verifiera inloggningen. Sparas inte."
+  },
+  "optionsDb": {
+    "message": "Databas (valfri)"
+  },
+  "optionsDbHelp": {
+    "message": "Behövs bara när instansen har flera databaser och inte publicerar listan."
+  },
+  "optionsVerifying": {
+    "message": "Kontrollerar inloggningen…"
+  },
+  "optionsMissingCredentials": {
+    "message": "Ange användarnamn och lösenord."
+  },
+  "optionsDatabaseRequired": {
+    "message": "Instansen publicerar inte sin databaslista — ange databasens namn."
+  },
+  "optionsNoSession": {
+    "message": "Instansen accepterade inloggningen men returnerade ingen session."
+  }
+}

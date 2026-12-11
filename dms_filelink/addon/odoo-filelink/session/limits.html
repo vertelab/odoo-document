@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Odoo Filelink</title>
+<style>
+:root { --text:#1a1a2e; --muted:#666; --border:#e0e0e0; --accent:#1976d2; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+       padding:20px; color:var(--text); line-height:1.5; }
+h1 { font-size:1.1rem; margin-bottom:16px; }
+.row { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.row label { flex:1; font-weight:600; }
+.row input { width:90px; padding:6px 8px; font-size:1rem;
+             border:1px solid var(--border); border-radius:6px; }
+.help { color:var(--muted); font-size:.85rem; margin-top:-8px;
+        margin-bottom:14px; }
+.buttons { margin-top:18px; display:flex; gap:10px; justify-content:flex-end; }
+button { padding:8px 18px; font-size:1rem; border-radius:6px; cursor:pointer;
+         border:0; }
+button.primary { background:var(--accent); color:#fff; }
+button.secondary { background:#eee; color:var(--text); }
+</style>
+</head>
+<body>
+<h1 data-i18n="limitsTitle">How long should the link live?</h1>
+
+<form id="limits">
+  <div class="row">
+    <label for="days" data-i18n="limitsDays">Days</label>
+    <input type="number" id="days" min="1" required />
+  </div>
+  <p class="help" id="daysHelp"></p>
+
+  <div class="row">
+    <label for="downloads" data-i18n="limitsDownloads">Downloads</label>
+    <input type="number" id="downloads" min="0" required />
+  </div>
+  <p class="help" id="downloadsHelp"></p>
+
+  <div class="buttons">
+    <button type="button" class="secondary" id="cancel"
+            data-i18n="limitsCancel">Cancel</button>
+    <button type="submit" class="primary"
+            data-i18n="limitsUpload">Upload</button>
+  </div>
+</form>
+
+<script src="limits.js"></script>
+</body>
+</html>

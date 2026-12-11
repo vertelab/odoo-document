@@ -1,0 +1,6 @@
+# Build output. The .xpi is a signed artefact with a signature that expires
+# with the version; committing one means the repo carries a stale file that
+# looks current. The deploy copies the signed file into the module's
+# static/addon/.
+dist/
+web-ext-artifacts/

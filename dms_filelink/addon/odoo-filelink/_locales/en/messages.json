@@ -1,0 +1,132 @@
+{
+  "extensionName": {
+    "message": "Odoo Filelink",
+    "description": "Name of the extension."
+  },
+  "extensionDescription": {
+    "message": "Upload large attachments to an Odoo drop and send a link instead.",
+    "description": "Description of the extension."
+  },
+  "composeActionButtonTitle": {
+    "message": "DMS Filelink — add an attachment to get started",
+    "description": "Title of the compose button."
+  },
+  "composeActionButtonLabel": {
+    "message": "DMS",
+    "description": "Label of the compose button."
+  },
+  "optionsTitle": {
+    "message": "Odoo Filelink settings"
+  },
+  "optionsIntro": {
+    "message": "Enter the address of your Odoo instance and your own login. Your password is used once to verify the login and is not stored — you will be asked again when Thunderbird restarts."
+  },
+  "optionsBaseUrl": {
+    "message": "Odoo base URL"
+  },
+  "optionsBaseUrlHelp": {
+    "message": "For example https://dms.example.com — no trailing slash, no path."
+  },
+  "optionsSave": {
+    "message": "Save"
+  },
+  "optionsSaved": {
+    "message": "Saved."
+  },
+  "optionsInvalidUrl": {
+    "message": "That is not a valid http(s) URL."
+  },
+  "optionsManagedByPolicy": {
+    "message": "The base URL is set by your organisation's policy and cannot be changed here."
+  },
+  "errorNotConfigured": {
+    "message": "DMS Filelink is not configured. Open the add-on's settings and enter the base URL and the drop token."
+  },
+  "errorUploadFailed": {
+    "message": "The upload failed: %S"
+  },
+  "errorNoUrl": {
+    "message": "The server accepted the upload but returned no link."
+  },
+  "notifUploadStarted": {
+    "message": "Uploading %S to DMS…"
+  },
+  "notifUploadDone": {
+    "message": "%S uploaded. The link expires %S."
+  },
+  "notifUploadAborted": {
+    "message": "Upload of %S cancelled."
+  },
+  "sessionIntro": {
+    "message": "Sign in to Odoo as %S. Your password is used once and is not stored."
+  },
+  "sessionIntroNoLogin": {
+    "message": "Sign in to Odoo. Your password is used once and is not stored."
+  },
+  "sessionPassword": {
+    "message": "Password"
+  },
+  "sessionCancel": {
+    "message": "Cancel"
+  },
+  "sessionSignIn": {
+    "message": "Sign in"
+  },
+  "errorSessionExpired": {
+    "message": "The Odoo session has expired. Try again."
+  },
+  "limitsTitle": {
+    "message": "How long should the link live?"
+  },
+  "limitsDays": {
+    "message": "Days"
+  },
+  "limitsDaysHelp": {
+    "message": "At most %S days."
+  },
+  "limitsDownloads": {
+    "message": "Downloads"
+  },
+  "limitsDownloadsHelp": {
+    "message": "At most %S. 0 means unlimited."
+  },
+  "limitsDownloadsUnlimited": {
+    "message": "0 means unlimited."
+  },
+  "limitsCancel": {
+    "message": "Cancel"
+  },
+  "limitsUpload": {
+    "message": "Upload"
+  },
+  "optionsLogin": {
+    "message": "Username"
+  },
+  "optionsLoginHelp": {
+    "message": "Your Odoo login, usually your e-mail address."
+  },
+  "optionsPassword": {
+    "message": "Password"
+  },
+  "optionsPasswordHelp": {
+    "message": "Used once to verify the login. Not stored."
+  },
+  "optionsDb": {
+    "message": "Database (optional)"
+  },
+  "optionsDbHelp": {
+    "message": "Only needed when the instance hosts several databases and does not publish the list."
+  },
+  "optionsVerifying": {
+    "message": "Checking the login…"
+  },
+  "optionsMissingCredentials": {
+    "message": "Enter a username and a password."
+  },
+  "optionsDatabaseRequired": {
+    "message": "The instance does not publish its database list — enter the database name."
+  },
+  "optionsNoSession": {
+    "message": "The instance accepted the login but returned no session."
+  }
+}
