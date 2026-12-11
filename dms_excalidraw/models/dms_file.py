@@ -186,6 +186,50 @@ class DmsFile(models.Model):
             "target": "new",
         }
 
+    def _directory_from_action_context(self):
+        """Return the directory the action carries, if any.
+
+        `dms_project` binds "New document" to the project's Documents view
+        with `default_directory_id` in the action's context. The web client's
+        `action/run` does not forward the VIEW's context, but it does forward
+        the action's own — so the binding is where the directory has to live.
+        """
+        directory_id = self.env.context.get("default_directory_id")
+        if not directory_id:
+            return self.env["dms.directory"]
+        return self.env["dms.directory"].browse(directory_id).exists()
+
+    def _directory_from_active_record(self):
+        """Return the DMS directory of the record the user is looking at.
+
+        `action/run` carries `active_model`/`active_id` for a bound action but
+        drops the view's context, so a project's Documents view cannot pass
+        its directory that way. The directory is still reachable: it is the
+        one keyed on that record (`res_model`/`res_id`), which is exactly what
+        `dms_directory_id` on a project is.
+
+        Returns an empty recordset when there is nothing to resolve. The
+        caller then opens the picker.
+        """
+        ctx = self.env.context
+        model_name = ctx.get("active_model")
+        res_id = ctx.get("active_id")
+        if not model_name or not res_id:
+            return self.env["dms.directory"]
+
+        # The record's own field, when it has one. `dms_project` and
+        # `dms_partner` both expose `dms_directory_id`.
+        record = self.env[model_name].browse(res_id)
+        if record and "dms_directory_id" in record._fields:
+            directory = record.dms_directory_id
+            if directory:
+                return directory
+
+        # Otherwise the directory that points back at the record.
+        return self.env["dms.directory"].search(
+            [("res_model", "=", model_name), ("res_id", "=", res_id)], limit=1
+        )
+
     def action_new_document_from_selection(self):
         """Open the shared "New document" prompt next to the selected file.
 
@@ -197,27 +241,61 @@ class DmsFile(models.Model):
         directory = self[:1].directory_id if self else False
 
         if not directory:
-            directory_id = self.env.context.get("active_directory_id") or (
-                self.env.context.get("default_directory_id")
+            ctx = self.env.context
+            directory_id = (
+                ctx.get("active_directory_id")
+                or ctx.get("default_directory_id")
+                or ctx.get("related_dir_ids")
             )
+            # `related_dir_ids` is a list in the project/task views; take the
+            # first. It is the directory the business object owns, which is
+            # what "New document" means there.
+            if isinstance(directory_id, (list, tuple)):
+                directory_id = directory_id[0] if directory_id else False
             if directory_id:
                 directory = self.env["dms.directory"].browse(directory_id)
 
         if not directory:
+            # The web client's `action/run` sends the ACTION's context, not
+            # the view's — verified 2026-12-11: the kanban "New" button on a
+            # project's Documents view posted
+            #   {"action_id": 1008, "context": {lang, tz, uid,
+            #                                   allowed_company_ids}}
+            # with no `default_directory_id`. The project's directory is
+            # reachable through `active_model`/`active_id` instead, which the
+            # client does send for a bound action. Resolve it from there.
+            directory = self._directory_from_active_record()
+
+        if not directory:
+            # Last resort before the picker: the wizard's own
+            # `default_directory_id`, which `dms_project` puts on the
+            # Documents view. `action/run` drops it, but the action's OWN
+            # context survives — see the `binding_context` note in the view.
+            directory = self._directory_from_action_context()
+
+        if not directory:
             # No directory in context and nothing selected. Rather than
-            # refusing, open the wizard with a directory PICKER: the user
-            # clicked "New document", so they want a document — asking which
-            # folder is a better answer than an error.
+            # refusing, open the wizard and let the user pick the folder.
             #
-            # The picker is the same wizard, with `directory_id` left for the
-            # user to fill in. `permission_create` is checked when they pick.
+            # ⚠ `context: {}` was not enough. `directory_id` is `required`
+            # AND readonly in the form view, so an empty context left the
+            # field blank with no way to fill it — the form was invalid and
+            # the Create button did nothing at all (no request was sent).
+            # Verified in the browser 2026-12-11: the kanban "New" button on
+            # a project's Documents view calls this action with only the base
+            # context, so `default_directory_id` never arrived and the dialog
+            # was a dead end.
+            #
+            # The form drops `readonly` when `wizard_pick_directory` is set,
+            # which makes the picker usable. `permission_create` is checked in
+            # `action_create()` once the user has chosen one.
             return {
                 "type": "ir.actions.act_window",
                 "name": _("New document"),
                 "res_model": "dms.document.wizard",
                 "view_mode": "form",
                 "target": "new",
-                "context": {},
+                "context": {"wizard_pick_directory": True},
             }
 
         if not directory.permission_create:
@@ -235,7 +313,13 @@ class DmsFile(models.Model):
             "res_model": "dms.document.wizard",
             "view_mode": "form",
             "target": "new",
-            "context": {"default_directory_id": directory.id},
+            "context": {
+                "default_directory_id": directory.id,
+                # `action/run` forwards the ACTION's context, so the binding
+                # must carry the directory itself. `dms_project` reads this
+                # key when it builds the Documents view.
+                "wizard_pick_directory": False,
+            },
         }
 
     def action_new_whiteboard_from_selection(self):
@@ -252,11 +336,30 @@ class DmsFile(models.Model):
         directory = self[:1].directory_id if self else False
 
         if not directory:
-            directory_id = self.env.context.get("active_directory_id") or (
-                self.env.context.get("default_directory_id")
+            ctx = self.env.context
+            directory_id = (
+                ctx.get("active_directory_id")
+                or ctx.get("default_directory_id")
+                or ctx.get("related_dir_ids")
             )
+            # `related_dir_ids` is a list in the project/task views; take the
+            # first. It is the directory the business object owns, which is
+            # what "New document" means there.
+            if isinstance(directory_id, (list, tuple)):
+                directory_id = directory_id[0] if directory_id else False
             if directory_id:
                 directory = self.env["dms.directory"].browse(directory_id)
+
+        if not directory:
+            # The web client's `action/run` sends the ACTION's context, not
+            # the view's — verified 2026-12-11: the kanban "New" button on a
+            # project's Documents view posted
+            #   {"action_id": 1008, "context": {lang, tz, uid,
+            #                                   allowed_company_ids}}
+            # with no `default_directory_id`. The project's directory is
+            # reachable through `active_model`/`active_id` instead, which the
+            # client does send for a bound action. Resolve it from there.
+            directory = self._directory_from_active_record()
 
         if not directory:
             raise UserError(

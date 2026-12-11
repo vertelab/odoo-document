@@ -18,7 +18,25 @@
         <field name="arch" type="xml">
             <form string="New document">
                 <group>
-                    <field name="directory_id" readonly="1" />
+                    <!--
+                        ALWAYS editable — never `readonly`.
+
+                        `web_save` omits readonly fields from the payload, so
+                        a directory picked in the UI never reached the server
+                        and the save failed with "a mandatory field is not
+                        set: Directory (directory_id)". Verified in the
+                        browser 2026-12-11 on a project's Documents view,
+                        whose kanban "New" button calls the action with only
+                        the base context.
+
+                        The field is prefilled when the action carried a
+                        directory; the user can change it. `pick_directory`
+                        is kept for the help text only.
+                    -->
+                    <field
+                        name="directory_id"
+                        options="{'no_create': True}"
+                    />
                     <field name="document_type" widget="radio" />
                     <field name="name" placeholder="e.g. Kundkarta" />
                     <field name="template_source" widget="radio" />

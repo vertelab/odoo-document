@@ -257,6 +257,35 @@ class DmsDocumentWizard(models.TransientModel):
         compute="_compute_name_taken",
     )
 
+    pick_directory = fields.Boolean(
+        string="Pick a directory",
+        compute="_compute_pick_directory",
+        help="True when the wizard was opened without a directory, so the "
+        "user has to choose the folder themselves.",
+    )
+
+    @api.depends("directory_id")
+    def _compute_pick_directory(self):
+        """Decide whether `directory_id` is editable in the form.
+
+        The view cannot read a context key in a `readonly` expression, so the
+        decision has to be a field.
+
+        ⚠ `readonly` is not enough to make the field editable in practice.
+        Odoo's `web_save` omits readonly fields from the payload, and a field
+        that is not marked dirty is omitted too — so a directory the user
+        picked in the UI never reached the server, and the save failed with
+        "a mandatory field is not set: Directory (directory_id)". Verified in
+        the browser 2026-12-11.
+
+        The field is therefore ALWAYS editable. It is prefilled when the
+        action carried a directory, and the user can change it. That is
+        simpler than a mode flag and cannot produce an unsendable form.
+        """
+        pick = bool(self.env.context.get("wizard_pick_directory"))
+        for wizard in self:
+            wizard.pick_directory = pick and not wizard.directory_id
+
     @api.depends("directory_id")
     def _compute_inherited_group_ids(self):
         for wizard in self:
