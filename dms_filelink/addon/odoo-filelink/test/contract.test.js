@@ -207,6 +207,16 @@ check("the provider does not encrypt before upload", () => {
 
 // ── The token is never logged ──────────────────────────────────────────
 
+check("configured is re-evaluated when the settings change", () => {
+	// Setting it once at onAccountAdded leaves it false forever — the account
+	// is added before the user has entered anything, and every upload then
+	// opens the settings page instead of uploading.
+	assert.match(background, /storage\.onChanged\.addListener/);
+	assert.match(background, /async function syncAccount/);
+	// And once at startup, for settings saved in a previous session.
+	assert.match(background, /^syncAccount\(\);$/m);
+});
+
 check("the provider never logs the session or the password", () => {
 	const consoleCalls = background.match(/console\.\w+\([^)]*\)/g) || [];
 	for (const call of consoleCalls) {

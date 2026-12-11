@@ -1,0 +1,3 @@
+# Not part of the add-on: the contract test reads the server's source and is
+# for developers. Shipping it to users is noise and a review question.
+test/

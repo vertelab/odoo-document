@@ -374,15 +374,43 @@ browser.cloudFile.onFileDeleted.addListener(async (account, id) => {
 	uploads.delete(id);
 });
 
-browser.cloudFile.onAccountAdded.addListener(async (account) => {
+/**
+ * Tell Thunderbird whether the account is usable.
+ *
+ * `configured` is what decides whether an upload calls this provider or
+ * opens the settings page. It must be re-evaluated whenever the settings
+ * change — not only when the account is added, which happens before the
+ * user has entered anything. Setting it once at onAccountAdded left it
+ * false forever, and every upload went to the settings page.
+ */
+async function syncAccount() {
 	const settings = await getSettings();
-	await browser.cloudFile.updateAccount(account.id, {
-		configured: Boolean(settings.baseUrl && settings.login),
-		uploadSizeLimit: settings.uploadSizeLimitMb * 1024 * 1024,
-	});
+	const accounts = await browser.cloudFile.getAllAccounts();
+	for (const account of accounts) {
+		await browser.cloudFile.updateAccount(account.id, {
+			configured: Boolean(settings.baseUrl && settings.login),
+			uploadSizeLimit: settings.uploadSizeLimitMb * 1024 * 1024,
+		});
+	}
+}
+
+browser.cloudFile.onAccountAdded.addListener(async () => {
+	await syncAccount();
+});
+
+// The options page writes to storage.local; re-read and tell Thunderbird.
+browser.storage.onChanged.addListener(async (changes, area) => {
+	if (area === "local" && (changes.baseUrl || changes.login)) {
+		await syncAccount();
+	}
 });
 
 browser.cloudFile.onAccountDeleted.addListener(async () => {
 	// Nothing to clean up: the server owns the links.
 	authenticated = false;
 });
+
+// At startup: the settings may already be saved from a previous session, and
+// `configured` must reflect them before the first upload. Without this the
+// account stays unconfigured until the options page is saved again.
+syncAccount();
