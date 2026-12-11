@@ -49,6 +49,24 @@ class TestDropRemoved(PublicLinkCase):
 @tagged("post_install", "-at_install", "dms_filelink")
 class TestFolderTree(PublicLinkCase):
 
+    def test_2_1_the_manifest_hook_resolves(self):
+        """The name in the manifest must exist on the PACKAGE.
+
+        Odoo does getattr(py_module, "post_init_hook") on the package, not on
+        the hooks module. `from . import hooks` imports the module and leaves
+        the function invisible — which is exactly the AttributeError that
+        broke the first install on ledningssystem.
+
+        This test would have caught it. The one below calls the function
+        directly, which is a different path.
+        """
+        import odoo.addons.dms_filelink as package
+        self.assertTrue(
+            hasattr(package, "post_init_hook"),
+            "the manifest names post_init_hook but the package does not "
+            "export it — Odoo will raise AttributeError at install",
+        )
+
     def test_2_1_the_root_is_created_by_the_hook(self):
         """The hook creates the root.
 
