@@ -126,7 +126,7 @@
   "optionsDatabaseRequired": {
     "message": "Instansen publicerar inte sin databaslista — ange databasens namn."
   },
-  "optionsNoSession": {
-    "message": "Instansen accepterade inloggningen men returnerade ingen session."
+  "optionsBadLogin": {
+    "message": "Fel användarnamn eller lösenord."
   }
 }

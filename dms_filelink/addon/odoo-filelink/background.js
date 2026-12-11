@@ -29,8 +29,15 @@
  * cannot read it, and the index cannot see it.
  */
 
-/** The session id, in memory only. Dies with the process. */
-let sessionId = null;
+/**
+ * Whether this process has authenticated.
+ *
+ * NOT the session id: `Set-Cookie` is a forbidden response header and cannot
+ * be read from JavaScript. The cookie lives in the add-on's cookie jar and
+ * `credentials: "include"` sends it. This flag only says whether we have
+ * logged in yet, so the password window is not shown twice.
+ */
+let authenticated = false;
 
 /** Settings that persist between sessions. Never the password. */
 async function getSettings() {
@@ -68,16 +75,31 @@ function notify(title, message) {
 }
 
 /**
- * Open a session. Returns the session id, or throws with a readable reason.
+ * Open a session. Throws with a readable reason on failure.
  *
- * The database name comes from the instance when it offers one: asking the
- * user for it is a fourth field nobody knows. `/web/database/list` is often
- * disabled; when it is, the caller falls back to the configured `db`.
+ * WHY THIS DOES NOT RETURN THE SESSION ID
+ * =======================================
+ * `Set-Cookie` is a forbidden response header: the browser strips it before
+ * JavaScript sees it, whatever the permission. The cookie IS set — in the
+ * add-on's cookie jar — but the code cannot read it.
+ *
+ * So the session is not carried in a variable. It is carried by the cookie
+ * jar, and `credentials: "include"` on every later call sends it. What this
+ * function returns is the database name, which the caller needs for the
+ * settings page.
+ *
+ * A successful login is proven by `session_info.uid`: Odoo returns the user
+ * id in the body, and null for a failed login.
  */
 async function login(baseUrl, login, password, db) {
 	const database = db || (await resolveDatabase(baseUrl));
+	if (!database) {
+		throw new Error(browser.i18n.getMessage("optionsDatabaseRequired"));
+	}
+
 	const response = await fetch(`${baseUrl}/web/session/authenticate`, {
 		method: "POST",
+		credentials: "include",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify({
 			params: { db: database, login, password },
@@ -96,12 +118,13 @@ async function login(baseUrl, login, password, db) {
 		throw new Error(reason);
 	}
 
-	const cookie = response.headers.get("set-cookie") || "";
-	const match = cookie.match(/session_id=([^;]+)/);
-	if (!match) {
-		throw new Error("the instance returned no session");
+	const info = body.result || {};
+	if (!info.uid) {
+		// Odoo answers 200 with uid: null for a bad login.
+		throw new Error(browser.i18n.getMessage("optionsBadLogin"));
 	}
-	return match[1];
+
+	return database;
 }
 
 async function resolveDatabase(baseUrl) {
@@ -158,17 +181,12 @@ async function askPassword(login) {
 }
 
 async function ensureSession(settings) {
-	if (sessionId) {
-		return sessionId;
+	if (authenticated) {
+		return;
 	}
 	const password = await askPassword(settings.login);
-	sessionId = await login(
-		settings.baseUrl,
-		settings.login,
-		password,
-		settings.db,
-	);
-	return sessionId;
+	await login(settings.baseUrl, settings.login, password, settings.db);
+	authenticated = true;
 }
 
 /**
@@ -222,13 +240,13 @@ async function uploadFile(account, fileInfo) {
 		throw new Error(browser.i18n.getMessage("errorNotConfigured"));
 	}
 
-	const session = await ensureSession(settings);
+	await ensureSession(settings);
 
 	const policyResponse = await fetch(`${settings.baseUrl}/dms/filelink/policy`, {
-		headers: { cookie: `session_id=${session}` },
+		credentials: "include",
 	});
 	if (!policyResponse.ok) {
-		sessionId = null;
+		authenticated = false;
 		throw new Error(browser.i18n.getMessage("errorSessionExpired"));
 	}
 	const policy = await policyResponse.json();
@@ -248,7 +266,7 @@ async function uploadFile(account, fileInfo) {
 
 	const response = await fetch(`${settings.baseUrl}/dms/filelink/upload`, {
 		method: "POST",
-		headers: { cookie: `session_id=${session}` },
+		credentials: "include",
 		body: form,
 	});
 
@@ -318,16 +336,14 @@ browser.cloudFile.onFileUploadAbort.addListener(async (account, id) => {
 
 browser.cloudFile.onFileDeleted.addListener(async (account, id) => {
 	const upload = uploads.get(id);
-	if (upload && sessionId) {
+	if (upload && authenticated) {
 		const settings = await getSettings();
 		await fetch(
 			`${settings.baseUrl}/dms/filelink/revoke`,
 			{
 				method: "POST",
-				headers: {
-					"content-type": "application/json",
-					cookie: `session_id=${sessionId}`,
-				},
+				credentials: "include",
+				headers: { "content-type": "application/json" },
 				body: JSON.stringify({ link_id: upload.linkId }),
 			},
 		).catch(() => {});
@@ -345,5 +361,5 @@ browser.cloudFile.onAccountAdded.addListener(async (account) => {
 
 browser.cloudFile.onAccountDeleted.addListener(async () => {
 	// Nothing to clean up: the server owns the links.
-	sessionId = null;
+	authenticated = false;
 });

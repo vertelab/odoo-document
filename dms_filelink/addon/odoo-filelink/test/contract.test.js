@@ -153,8 +153,29 @@ check("the provider authenticates against /web/session/authenticate", () => {
 	assert.match(background, /\/web\/session\/authenticate/);
 });
 
-check("the provider sends the session as a cookie", () => {
-	assert.match(background, /cookie:\s*`session_id=/);
+check("every authenticated call sends the cookie jar", () => {
+	// Set-Cookie is a forbidden response header, so the session is carried
+	// by the cookie jar and `credentials: "include"`, not by a variable.
+	// Count the authenticated endpoints and the include-options: they must
+	// match, or one call would go out without the session.
+	// `fetch(` opens each call; count those whose URL is an authenticated
+	// endpoint. A comment that mentions the path is not a call.
+	const authenticated = [
+		...background.matchAll(/fetch\(\s*`[^`]*(session\/authenticate|dms\/filelink\/(policy|upload|revoke))/g),
+	].length;
+	// Strip comment lines first: the docstrings explain the mechanism and
+	// would otherwise count as calls.
+	const code = background
+		.split("\n")
+		.filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+		.join("\n");
+	const includes = [...code.matchAll(/credentials:\s*"include"/g)].length;
+	assert.ok(authenticated >= 4, `expected at least four calls, got ${authenticated}`);
+	assert.equal(
+		includes,
+		authenticated,
+		`${authenticated} authenticated calls but ${includes} with credentials`,
+	);
 });
 
 check("the password is sent once and not stored", () => {

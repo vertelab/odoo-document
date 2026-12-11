@@ -72,6 +72,15 @@ async function resolveDatabase(baseUrl) {
 	}
 }
 
+/**
+ * Verify the login. Returns the database name.
+ *
+ * `Set-Cookie` is a forbidden response header — the browser strips it before
+ * JavaScript sees it, whatever the permission. So the session is not read
+ * back here; it is set in the add-on's cookie jar, and a successful login is
+ * proven by `session_info.uid` in the body: Odoo answers 200 with uid null
+ * for a bad login.
+ */
 async function verify(baseUrl, login, password, db) {
 	const database = db || (await resolveDatabase(baseUrl));
 	if (!database) {
@@ -79,6 +88,7 @@ async function verify(baseUrl, login, password, db) {
 	}
 	const response = await fetch(`${baseUrl}/web/session/authenticate`, {
 		method: "POST",
+		credentials: "include",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify({ params: { db: database, login, password } }),
 	});
@@ -91,9 +101,9 @@ async function verify(baseUrl, login, password, db) {
 			body.error.data?.message || body.error.message || "login failed",
 		);
 	}
-	const cookie = response.headers.get("set-cookie") || "";
-	if (!/session_id=/.test(cookie)) {
-		throw new Error(browser.i18n.getMessage("optionsNoSession"));
+	const info = body.result || {};
+	if (!info.uid) {
+		throw new Error(browser.i18n.getMessage("optionsBadLogin"));
 	}
 	return database;
 }

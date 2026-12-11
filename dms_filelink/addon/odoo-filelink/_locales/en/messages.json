@@ -126,7 +126,7 @@
   "optionsDatabaseRequired": {
     "message": "The instance does not publish its database list — enter the database name."
   },
-  "optionsNoSession": {
-    "message": "The instance accepted the login but returned no session."
+  "optionsBadLogin": {
+    "message": "Wrong username or password."
   }
 }
