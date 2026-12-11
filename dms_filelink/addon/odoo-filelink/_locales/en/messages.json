@@ -43,22 +43,22 @@
     "message": "DMS Filelink is not configured. Open the add-on's settings and enter the base URL and the drop token."
   },
   "errorUploadFailed": {
-    "message": "The upload failed: %S"
+    "message": "The upload failed: $1"
   },
   "errorNoUrl": {
     "message": "The server accepted the upload but returned no link."
   },
   "notifUploadStarted": {
-    "message": "Uploading %S to DMS…"
+    "message": "Uploading $1 to DMS…"
   },
   "notifUploadDone": {
-    "message": "%S uploaded. The link expires %S."
+    "message": "$1 uploaded. The link expires $2."
   },
   "notifUploadAborted": {
-    "message": "Upload of %S cancelled."
+    "message": "Upload of $1 cancelled."
   },
   "sessionIntro": {
-    "message": "Sign in to Odoo as %S. Your password is used once and is not stored."
+    "message": "Sign in to Odoo as $1. Your password is used once and is not stored."
   },
   "sessionIntroNoLogin": {
     "message": "Sign in to Odoo. Your password is used once and is not stored."
@@ -82,13 +82,13 @@
     "message": "Days"
   },
   "limitsDaysHelp": {
-    "message": "At most %S days."
+    "message": "At most $1 days."
   },
   "limitsDownloads": {
     "message": "Downloads"
   },
   "limitsDownloadsHelp": {
-    "message": "At most %S. 0 means unlimited."
+    "message": "At most $1. 0 means unlimited."
   },
   "limitsDownloadsUnlimited": {
     "message": "0 means unlimited."

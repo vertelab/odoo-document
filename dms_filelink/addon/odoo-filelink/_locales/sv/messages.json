@@ -43,22 +43,22 @@
     "message": "DMS Filelink är inte konfigurerat. Öppna tilläggets inställningar och ange basadress och drop-token."
   },
   "errorUploadFailed": {
-    "message": "Uppladdningen misslyckades: %S"
+    "message": "Uppladdningen misslyckades: $1"
   },
   "errorNoUrl": {
     "message": "Servern tog emot filen men returnerade ingen länk."
   },
   "notifUploadStarted": {
-    "message": "Laddar upp %S till DMS…"
+    "message": "Laddar upp $1 till DMS…"
   },
   "notifUploadDone": {
-    "message": "%S uppladdad. Länken går ut %S."
+    "message": "$1 uppladdad. Länken går ut $2."
   },
   "notifUploadAborted": {
-    "message": "Uppladdningen av %S avbröts."
+    "message": "Uppladdningen av $1 avbröts."
   },
   "sessionIntro": {
-    "message": "Logga in i Odoo som %S. Lösenordet används en gång och sparas inte."
+    "message": "Logga in i Odoo som $1. Lösenordet används en gång och sparas inte."
   },
   "sessionIntroNoLogin": {
     "message": "Logga in i Odoo. Lösenordet används en gång och sparas inte."
@@ -82,13 +82,13 @@
     "message": "Dagar"
   },
   "limitsDaysHelp": {
-    "message": "Högst %S dagar."
+    "message": "Högst $1 dagar."
   },
   "limitsDownloads": {
     "message": "Nedladdningar"
   },
   "limitsDownloadsHelp": {
-    "message": "Högst %S. 0 betyder obegränsat."
+    "message": "Högst $1. 0 betyder obegränsat."
   },
   "limitsDownloadsUnlimited": {
     "message": "0 betyder obegränsat."

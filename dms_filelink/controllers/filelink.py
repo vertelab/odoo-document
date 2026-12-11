@@ -66,10 +66,22 @@ class DmsFilelinkController(http.Controller):
         user = request.env.user
         upload = request.httprequest.files.get("file")
         if not upload:
+            # What DID arrive? A 400 with no clue is a support ticket.
+            _logger.warning(
+                "dms_filelink: upload with no 'file' field. files=%s form=%s "
+                "content_type=%s",
+                list(request.httprequest.files.keys()),
+                list(request.httprequest.form.keys()),
+                request.httprequest.content_type,
+            )
             return self._error("No file in the request", 400)
 
         payload = upload.read()
         if not payload:
+            _logger.warning(
+                "dms_filelink: upload of an empty file (%s)",
+                upload.filename,
+            )
             return self._error("Empty file", 400)
 
         get = request.env["ir.config_parameter"].sudo().get_param
@@ -94,9 +106,16 @@ class DmsFilelinkController(http.Controller):
             downloads = int(
                 request.params.get("max_downloads") or default_downloads)
         except (TypeError, ValueError):
+            _logger.warning(
+                "dms_filelink: bad days/max_downloads: days=%r downloads=%r",
+                request.params.get("days"),
+                request.params.get("max_downloads"),
+            )
             return self._error("days and max_downloads must be numbers", 400)
 
         if days < 1 or days > max_days:
+            _logger.warning(
+                "dms_filelink: days=%s outside 1..%s", days, max_days)
             return self._error(
                 _("The link may live at most %(max)s days.", max=max_days), 400)
         if max_downloads and (downloads < 1 or downloads > max_downloads):

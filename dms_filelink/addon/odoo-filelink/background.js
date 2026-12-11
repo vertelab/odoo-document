@@ -159,8 +159,8 @@ async function askPassword(login) {
 	const window = await browser.windows.create({
 		url: `${url}?login=${encodeURIComponent(login)}`,
 		type: "popup",
-		width: 420,
-		height: 260,
+		width: 440,
+		height: 300,
 	});
 
 	return new Promise((resolve, reject) => {
@@ -203,8 +203,8 @@ async function askLimits(policy) {
 			`&downloads=${policy.default_downloads}` +
 			`&maxDownloads=${policy.max_downloads}`,
 		type: "popup",
-		width: 420,
-		height: 320,
+		width: 460,
+		height: 400,
 	});
 
 	return new Promise((resolve, reject) => {
@@ -280,6 +280,11 @@ async function uploadFile(account, fileInfo) {
 		} catch {
 			// Not JSON. The status code is all we have.
 		}
+		console.error(
+			"odoo-filelink: upload refused", response.status, reason,
+			{ name, size: data.size, type: data.type, days: limits.days,
+			  maxDownloads: limits.maxDownloads },
+		);
 		throw new Error(browser.i18n.getMessage("errorUploadFailed", reason));
 	}
 
