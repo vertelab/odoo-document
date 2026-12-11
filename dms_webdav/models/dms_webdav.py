@@ -8,4 +8,6 @@ class ResConfigSettings(models.TransientModel):
         string="WebDAV Read-only",
         config_parameter="dms_webdav.readonly",
         default=False,
+        help="Refuse every write (PUT, DELETE, MKCOL, MOVE, COPY, LOCK) "
+        "on the WebDAV share, for all users including administrators.",
     )

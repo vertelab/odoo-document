@@ -3,7 +3,7 @@ import datetime
 import io
 from unittest.mock import patch
 
-from odoo.tests import BaseCase, tagged
+from odoo.tests import BaseCase, TransactionCase, tagged
 
 # A 4x2 red PNG, the smallest image that exercises every branch: it has a
 # mimetype, real bytes, and is wide enough (4 > width=2) to be resized.
@@ -230,3 +230,69 @@ class TestWebdavPreview(BaseCase):
         response.headers["Content-Length"] = expected_length
         self.assertEqual(response.headers.get("Content-Length"), expected_length)
         self.assertEqual(response.get_data(), b"")
+
+
+@tagged("post_install", "-at_install")
+class TestWebdavReadonly(TransactionCase):
+    """The read-only switch must actually refuse writes.
+
+    On 20.0 the setting existed but nothing read it: ticking
+    "WebDAV Read-only" stored the parameter and changed no behaviour.
+    """
+
+    def _set(self, key, value):
+        """Write an ir.config_parameter on any edition.
+
+        20.0 removed set_param in favour of set_bool/set_str; the stored
+        value is identical, only the accessor changed.
+        """
+        params = self.env["ir.config_parameter"].sudo()
+        return params.set_str(key, value)
+
+    def setUp(self):
+        super().setUp()
+        from odoo.addons.dms_webdav.controllers import webdav as webdav_mod
+
+        self.webdav_mod = webdav_mod
+        self.param = self.env["ir.config_parameter"].sudo()
+        self._set("dms_webdav.readonly", "0")
+        self.addCleanup(self._set, "dms_webdav.readonly", "0")
+        # _readonly_enabled() reads request.env, and there is no request
+        # outside an HTTP call. Patch it to this transaction's env so the
+        # parameter lookup is real (only the request object is faked).
+        fake = type("R", (), {"env": self.env})()
+        patcher = patch.object(self.webdav_mod, "request", fake)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_readonly_disabled_by_default(self):
+        self.assertFalse(self.webdav_mod._readonly_enabled())
+
+    def test_readonly_accepts_the_usual_truthy_spellings(self):
+        """An operator may set 1, true, yes or on; all must switch it on."""
+        for value in ("1", "true", "TRUE", "yes", "on"):
+            self._set("dms_webdav.readonly", value)
+            self.assertTrue(
+                self.webdav_mod._readonly_enabled(), "value %r should enable" % value
+            )
+
+    def test_readonly_ignores_false_values(self):
+        for value in ("0", "false", "no", "off", "", "nonsense"):
+            self._set("dms_webdav.readonly", value)
+            self.assertFalse(
+                self.webdav_mod._readonly_enabled(), "value %r should not enable" % value
+            )
+
+    def test_every_write_method_is_covered(self):
+        """A method missing from WRITE_METHODS is a hole in the switch.
+
+        LOCK/UNLOCK are writes: a lock changes server state and, left
+        allowed, would let a client hold the share hostage.
+        """
+        for method in ("PUT", "DELETE", "MKCOL", "MOVE", "COPY", "LOCK", "UNLOCK", "PROPPATCH"):
+            self.assertIn(method, self.webdav_mod.WRITE_METHODS, method)
+
+    def test_read_methods_are_not_blocked(self):
+        """Browsing a read-only share must keep working."""
+        for method in ("GET", "HEAD", "PROPFIND", "OPTIONS"):
+            self.assertNotIn(method, self.webdav_mod.WRITE_METHODS, method)

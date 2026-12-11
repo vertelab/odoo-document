@@ -172,6 +172,64 @@ class TestWebdavHttp(HttpCase):
         # nothing, which is what the test guards.
         self.assertIn(response.status_code, (401, 400, 408, 409))
 
+    def _set_param(self, key, value):
+        """Write an ir.config_parameter on any edition.
+
+        20.0 removed set_param in favour of set_str; the stored value is the
+        same, only the accessor changed.
+        """
+        params = self.env["ir.config_parameter"].sudo()
+        return params.set_str(key, value)
+
+    def _basic_auth_header(self):
+        """Authorization header for the test admin, as a WebDAV client sends it."""
+        import base64
+
+        # self.env.user is __system__ in tests, which cannot log in. Use the
+        # demo admin that HttpCase sets up.
+        admin = self.env.ref("base.user_admin")
+        creds = "%s:%s" % (admin.login, "admin")
+        return {
+            "Authorization": "Basic "
+            + base64.b64encode(creds.encode("utf-8")).decode("ascii")
+        }
+
+    def test_readonly_share_refuses_put(self):
+        """dms_webdav.readonly must turn a PUT into 403, not a write.
+
+        The setting existed on 20.0 but nothing read it, so ticking
+        "WebDAV Read-only" stored the parameter and changed nothing. This
+        asserts the gate through the real HTTP path, authenticated: an
+        anonymous request stops at 401 and never reaches the gate, so
+        accepting 401 here would make the test pass with the gate removed.
+        """
+        self._set_param("dms_webdav.readonly", "1")
+        self.addCleanup(self._set_param, "dms_webdav.readonly", "0")
+        headers = self._basic_auth_header()
+        for method in ("PUT", "DELETE", "MKCOL"):
+            response = self._request(
+                "/webdav/some/file.txt",
+                method=method,
+                data=b"x" if method == "PUT" else None,
+                headers=dict(headers),
+            )
+            self.assertEqual(
+                response.status_code,
+                403,
+                "%s must be 403 on a read-only share, got %s"
+                % (method, response.status_code),
+            )
+
+    def test_readonly_share_still_allows_propfind(self):
+        """Browsing a read-only share must keep working."""
+        self._set_param("dms_webdav.readonly", "1")
+        self.addCleanup(self._set_param, "dms_webdav.readonly", "0")
+        headers = self._basic_auth_header()
+        headers["Depth"] = "0"
+        response = self._request("/webdav/", method="PROPFIND", headers=headers)
+        # Authenticated browsing must survive the read-only switch.
+        self.assertEqual(response.status_code, 207)
+
     def test_destination_path_percent_decodes(self):
         """MOVE/COPY Destination arrives percent-encoded from real clients."""
         from odoo.addons.dms_webdav.controllers.webdav import DmsWebdavController
