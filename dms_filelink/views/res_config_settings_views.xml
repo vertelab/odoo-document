@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright (C) 2026 Vertel Sverige AB
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html). -->
+<odoo>
+
+    <!--
+      Anchors on //app[@name='dms'] — the block dms itself creates. An xpath
+      that matches nothing aborts the whole upgrade, so the anchor has to be
+      one dms guarantees.
+    -->
+    <record id="res_config_settings_view_form_filelink" model="ir.ui.view">
+        <field name="name">res.config.settings.form.inherit.filelink</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="dms.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='dms']" position="inside">
+                <block title="Filelink">
+                    <setting
+                        id="dms_filelink_size_setting"
+                        string="Maximum Upload Size"
+                        help="Applies to every upload in the document system."
+                    >
+                        <field name="dms_filelink_max_size_mb" />
+                        <div class="text-muted">
+                            If the reverse proxy caps lower, the user sees a
+                            413 before Odoo is reached. Lower this to match,
+                            or raise the proxy's request_body max_size.
+                        </div>
+                    </setting>
+                    <setting
+                        id="dms_filelink_days_setting"
+                        string="Link Lifetime"
+                        help="The add-on offers the default and lets the user lower it."
+                    >
+                        <div class="content-group">
+                            <div class="row mt16">
+                                <label for="dms_filelink_default_days"
+                                       class="col-lg-4 o_light_label" />
+                                <field name="dms_filelink_default_days" />
+                            </div>
+                            <div class="row">
+                                <label for="dms_filelink_max_days"
+                                       class="col-lg-4 o_light_label" />
+                                <field name="dms_filelink_max_days" />
+                            </div>
+                        </div>
+                    </setting>
+                    <setting
+                        id="dms_filelink_downloads_setting"
+                        string="Downloads"
+                        help="0 maximum means unlimited."
+                    >
+                        <div class="content-group">
+                            <div class="row mt16">
+                                <label for="dms_filelink_default_downloads"
+                                       class="col-lg-4 o_light_label" />
+                                <field name="dms_filelink_default_downloads" />
+                            </div>
+                            <div class="row">
+                                <label for="dms_filelink_max_downloads"
+                                       class="col-lg-4 o_light_label" />
+                                <field name="dms_filelink_max_downloads" />
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

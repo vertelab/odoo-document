@@ -10,7 +10,6 @@
             <list string="Public Links">
                 <field name="name" />
                 <field name="resource_name" />
-                <field name="is_drop" />
                 <field name="state" widget="badge"
                        decoration-success="state == 'active'"
                        decoration-danger="state == 'revoked'"
@@ -42,8 +41,7 @@
                             <field name="resource_model" readonly="1" invisible="1" />
                             <field name="resource_id" readonly="1" invisible="1" />
                             <field name="resource_name" readonly="1" />
-                            <field name="is_drop" />
-                        </group>
+                                    </group>
                         <group>
                             <field name="expires_at" />
                             <field name="max_downloads" />
@@ -75,8 +73,6 @@
                 <field name="resource_name" />
                 <filter name="active_links" string="Active"
                         domain="[('state', '=', 'active')]" />
-                <filter name="drops" string="Upload only"
-                        domain="[('is_drop', '=', True)]" />
                 <separator />
                 <filter name="expired" string="Expired"
                         domain="[('state', '=', 'expired')]" />

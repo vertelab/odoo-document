@@ -9,7 +9,7 @@
 
 from . import (
     common,  # noqa: F401
-    test_drop,  # noqa: F401
+    test_filelink,  # noqa: F401
     test_grant,  # noqa: F401
     test_link_model,  # noqa: F401
     test_rate_limit,  # noqa: F401

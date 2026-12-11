@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Vertel Sverige AB
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 {
-    "name": "DMS Public Links",
-    "summary": "Share a DMS document with someone who has no Odoo account",
+    "name": "DMS Filelink",
+    "summary": "Public links, a drop for Filelink, and the add-on itself",
     # #if VERSION >= "19.0"
     "version": "1.0.0",
     # #else
@@ -17,14 +17,16 @@
     "data": [
         "security/ir.model.access.csv",
         "data/ir_cron_data.xml",
-        "views/dms_public_link_views.xml",
+        "views/public_link_views.xml",
+        "views/res_config_settings_views.xml",
         "views/dms_file_views.xml",
     ],
+    "post_init_hook": "post_init_hook",
     "installable": True,
     "application": False,
     "description": """
-DMS Public Links
-================
+DMS Filelink
+============
 
 A token URL that opens one file or one folder without an Odoo account.
 

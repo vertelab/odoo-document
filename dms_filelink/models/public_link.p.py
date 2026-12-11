@@ -54,8 +54,6 @@ OUTCOMES = [
     ("revoked", "Revoked"),
     ("not_found", "Not found"),
     ("rate_limited", "Rate limited"),
-    ("too_large", "Too large"),
-    ("forbidden_type", "Forbidden type"),
 ]
 
 
@@ -124,11 +122,6 @@ class DmsPublicLink(models.Model):
         help="The name of the file or directory, or a note that it is gone.",
     )
     # ── The grant ──────────────────────────────────────────────────────
-    is_drop = fields.Boolean(
-        string="Upload only",
-        help="A drop accepts files and lists nothing. For customer intake: "
-             "the sender must not see what anyone else sent.",
-    )
     password = fields.Char(
         string="Password",
         help="Optional. Leave empty for a link that needs only the token.",
@@ -424,7 +417,7 @@ class DmsPublicLink(models.Model):
             if not record.revoked_at:
                 record.write({"revoked_at": fields.Datetime.now()})
                 _logger.info(
-                    "dms_public_link: link %s revoked by user %s",
+                    "dms_filelink: link %s revoked by user %s",
                     record.id, self.env.uid,
                 )
         return True
@@ -559,7 +552,7 @@ class DmsPublicLink(models.Model):
                 deleted += link._delete_linked_file()
             link.write({"revoked_at": now})
             _logger.info(
-                "dms_public_link: link %s expired%s",
+                "dms_filelink: link %s expired%s",
                 link.id,
                 " (file deleted)" if link.delete_file_on_expiry else "",
             )
@@ -581,7 +574,7 @@ class DmsPublicLink(models.Model):
         resource = self.env["dms.file"].sudo().browse(self.resource_id)
         if not resource.exists():
             _logger.info(
-                "dms_public_link: link %s points at dms.file %s which is gone",
+                "dms_filelink: link %s points at dms.file %s which is gone",
                 self.id, self.resource_id,
             )
             return 0

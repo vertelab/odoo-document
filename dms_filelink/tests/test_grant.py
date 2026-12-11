@@ -17,7 +17,7 @@ from odoo.tests import tagged
 from .common import PublicLinkCase
 
 
-@tagged("post_install", "-at_install", "dms_public_link")
+@tagged("post_install", "-at_install", "dms_filelink")
 class TestGrant(PublicLinkCase):
 
     # ── 2.2 / 5.1: refusal ─────────────────────────────────────────────

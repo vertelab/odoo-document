@@ -7,4 +7,7 @@
 # edited in place and the new line is silently dropped. That happened twice
 # while this module was written. The noqa keeps ruff off them.
 
-from . import main  # noqa: F401
+from . import (
+    filelink,  # noqa: F401
+    main,  # noqa: F401
+)

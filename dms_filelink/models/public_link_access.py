@@ -60,8 +60,6 @@ class DmsPublicLinkAccess(models.Model):
             ("revoked", "Revoked"),
             ("not_found", "Not found"),
             ("rate_limited", "Rate limited"),
-            ("too_large", "Too large"),
-            ("forbidden_type", "Forbidden type"),
         ],
         string="Outcome",
         required=True,

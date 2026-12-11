@@ -16,7 +16,7 @@ from odoo.tests import tagged
 from .common import PublicLinkCase
 
 
-@tagged("post_install", "-at_install", "dms_public_link")
+@tagged("post_install", "-at_install", "dms_filelink")
 class TestRateLimit(PublicLinkCase):
 
     def test_7_1_a_fresh_token_address_may_try(self):
@@ -105,7 +105,7 @@ class TestRateLimit(PublicLinkCase):
         # ...but the route has exactly one failure response.
         import inspect
 
-        from odoo.addons.dms_public_link.controllers import main
+        from odoo.addons.dms_filelink.controllers import main
         source = inspect.getsource(main.DmsPublicLinkController._not_found)
         self.assertIn("404", source)
         self.assertNotIn("403", source)

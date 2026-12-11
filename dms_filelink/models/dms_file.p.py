@@ -81,3 +81,17 @@ class DmsFile(models.Model):
                 ("resource_id", "=", self.id),
             ],
         }
+
+    def _get_binary_max_size(self):
+        """The one size cap, from the Filelink settings.
+
+        ``dms`` reads ``dms.binary_max_size`` (default 25 MB). This module
+        owns the number instead, so the form, WebDAV, SFTP, the mobile
+        capture and the Filelink upload all refuse at the same point with
+        the same message.
+        """
+        return int(
+            self.env["ir.config_parameter"].sudo().get_param(
+                "dms_filelink.max_size_mb", default=1024
+            )
+        )

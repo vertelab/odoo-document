@@ -26,10 +26,10 @@ bytes would be written in plaintext into an encrypted directory, silently.
 
 import base64
 import logging
+import os
 from html import escape
 
 from odoo import _, http
-from odoo.exceptions import UserError, ValidationError
 from odoo.http import content_disposition, request
 
 _logger = logging.getLogger(__name__)
@@ -55,12 +55,6 @@ class DmsPublicLinkController(http.Controller):
         reason = link._refusal_reason()
         if reason:
             self._log(link, reason)
-            return self._not_found()
-
-        if link.is_drop:
-            # A drop lists nothing and serves nothing. Showing a file through
-            # a drop token would defeat the point of the drop.
-            self._log(link, "not_found")
             return self._not_found()
 
         if link.password_hash:
@@ -133,146 +127,88 @@ class DmsPublicLinkController(http.Controller):
             ],
         )
 
-    # ── The drop route ─────────────────────────────────────────────────
+    # ── The add-on itself ──────────────────────────────────────────────
+    #
+    # WHY ODOO SERVES THE .XPI
+    # ========================
+    # A signed add-on must be served with Content-Type
+    # application/x-xpinstall, or the browser downloads it instead of
+    # installing it. Hosting it here means the URL follows the Odoo instance
+    # it talks to — one address to give a customer, not two.
+    #
+    # The file lives in the module's static/ directory and is replaced by a
+    # deploy. The route is PUBLIC: an add-on is not a secret, and the whole
+    # point is that a user without an account can install it.
+
+    ADDON_FILENAME = "odoo-filelink.xpi"
 
     @http.route(
-        "/dms/link/<string:token>/upload",
+        "/odoo-filelink.xpi",
         type="http",
         auth="public",
-        methods=["GET", "POST"],
+        methods=["GET"],
         csrf=False,
         sitemap=False,
     )
-    def drop(self, token, **kwargs):
-        """Accept a file. List nothing."""
-        link = request.env["dms.public.link"]._find_by_token(token)
-        if not link:
-            return self._not_found()
-
-        reason = link._refusal_reason()
-        if reason:
-            self._log(link, reason)
-            return self._not_found()
-
-        if not link.is_drop:
-            self._log(link, "not_found")
-            return self._not_found()
-
-        if request.httprequest.method == "GET":
-            return self._upload_form(token)
-
-        return self._store_upload(link)
-
-    def _store_upload(self, link):
-        """Store an uploaded file and return the link's limits as JSON.
-
-        The ONLY write path. See the module docstring: creating the
-        attachment directly would write plaintext into a vault.
-
-        The response is what a Filelink provider needs: ``url`` to put in the
-        message, and the limits so the message can state them. The provider
-        does not compute them — the server decides the expiry and the cap,
-        and a client that guessed would drift the moment the policy changed.
-        """
-        upload = request.httprequest.files.get("file")
-        if not upload:
-            return self._json_error("No file in the request", 400)
-        payload = upload.read()
-        if not payload:
-            return self._json_error("Empty file", 400)
-
-        directory = request.env["dms.directory"].sudo().browse(link.resource_id)
-        if not directory.exists():
-            self._log(link, "not_found")
-            return self._json_error("Not found", 404)
-
-        # The size cap is dms's own: dms.file._check_size runs on create and
-        # raises. We check first so the message names the limit and no partial
-        # file is left behind.
-        max_mb = request.env["dms.file"].sudo()._get_binary_max_size()
-        if len(payload) > max_mb * 1024 * 1024:
-            self._log(link, "too_large", directory)
-            return self._json_error(
-                "File exceeds the %s MB limit" % max_mb, 413)
-
-        try:
-            # dms.file.create() — NOT ir.attachment.create(). The encryption
-            # layer (dms_vault, when installed) resolves the vault from
-            # directory_id in vals_list, which only exists on this path.
-            created = request.env["dms.file"].sudo().create({
-                "name": upload.filename or _("Upload"),
-                "directory_id": directory.id,
-                "content": base64.b64encode(payload),
-            })
-        except (UserError, ValidationError) as exc:
-            self._log(link, "forbidden_type", directory)
-            return self._json_error(str(exc), 400)
-
-        # The link that serves this file back. A new link, not the drop's
-        # own token: the drop token must not become a read credential.
-        served = request.env["dms.public.link"].sudo().create({
-            "name": _("Filelink: %s", created.name),
-            "resource_model": "dms.file",
-            "resource_id": created.id,
-            "expires_at": link.expires_at,
-            "max_downloads": link.max_downloads,
-        })
-
-        self._log(link, "ok", directory)
-        _logger.info(
-            "dms_public_link: link %s accepted dms.file %s (served by link %s)",
-            link.id, created.id, served.id,
+    def addon_xpi(self, **kwargs):
+        """Serve the signed add-on with the content type Thunderbird needs."""
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "static", "addon", self.ADDON_FILENAME,
         )
-        return request.make_json_response({
-            "ok": True,
-            "url": served.url,
-            "file_id": created.id,
-            "link_id": served.id,
-            "expires_at": (served.expires_at.isoformat()
-                           if served.expires_at else False),
-            "max_downloads": served.max_downloads,
-        }, status=201)
+        if not os.path.exists(path):
+            # A missing .xpi is a deploy that has not happened yet, not a
+            # broken route. 404 is the honest answer.
+            _logger.warning(
+                "dms_filelink: %s is not in static/addon/", self.ADDON_FILENAME
+            )
+            return request.make_response("Not found", status=404)
+        with open(path, "rb") as handle:
+            data = handle.read()
+        return request.make_response(
+            data,
+            headers=[
+                # The one header that makes a click install instead of
+                # download. Without it the add-on is just a zip.
+                ("Content-Type", "application/x-xpinstall"),
+                ("Content-Disposition",
+                 'attachment; filename="%s"' % self.ADDON_FILENAME),
+                ("Cache-Control", "no-cache"),
+            ],
+        )
 
     @http.route(
-        "/dms/link/<string:token>/upload/abort",
+        "/odoo-filelink-updates.json",
         type="http",
         auth="public",
-        methods=["POST"],
+        methods=["GET"],
         csrf=False,
         sitemap=False,
     )
-    def abort(self, token, **kwargs):
-        """Revoke the link an upload created.
+    def addon_updates(self, **kwargs):
+        """The update manifest a self-distributed add-on points at.
 
-        The provider calls this when the user cancels an upload, and when
-        Thunderbird deletes the uploaded file — "delete" for a link means
-        "revoke", because the link is the thing that was created.
-
-        The token here is the DROP token, and the body names the link to
-        revoke. A drop token may only revoke a link it created, so a leaked
-        drop token cannot revoke someone else's share.
+        Thunderbird reads `update_url` from the add-on's manifest and asks
+        this URL whether a newer version exists. Without it an unlisted
+        add-on never updates: Thunderbird asks ATN, which does not list it,
+        and the version stands still.
         """
-        link = request.env["dms.public.link"]._find_by_token(token)
-        if not link or not link.is_drop:
-            return self._json_error("Not found", 404)
-        if link._refusal_reason():
-            return self._json_error("Not found", 404)
-
-        link_id = request.params.get("link_id")
-        if not link_id:
-            return self._json_error("No link_id in the request", 400)
-        target = request.env["dms.public.link"].sudo().browse(int(link_id))
-        if not target.exists() or target.created_by.id != link.created_by.id:
-            # Not this drop's link. Same answer as "not found": a distinct
-            # refusal would confirm the link exists.
-            return self._json_error("Not found", 404)
-
-        target.action_revoke()
-        return request.make_json_response({"ok": True})
-
-    def _json_error(self, message, status):
-        return request.make_json_response(
-            {"ok": False, "error": message}, status=status)
+        base = request.env["ir.config_parameter"].sudo().get_param(
+            "web.base.url", ""
+        ).rstrip("/")
+        version = request.env["ir.module.module"].sudo().search([
+            ("name", "=", "dms_filelink"),
+        ], limit=1).latest_version or "1.0.0"
+        return request.make_json_response({
+            "addons": {
+                "odoo-filelink@vertel.se": {
+                    "updates": [{
+                        "version": version,
+                        "update_link": "%s/odoo-filelink.xpi" % base,
+                    }],
+                },
+            },
+        })
 
     # ── Pages ──────────────────────────────────────────────────────────
 
@@ -286,20 +222,6 @@ class DmsPublicLinkController(http.Controller):
 </form></body></html>""" % {"message": message, "token": escape(token)}
         return request.make_response(
             html, status=401 if wrong else 200,
-            headers=[("Content-Type", "text/html; charset=utf-8"),
-                     ("Cache-Control", "no-store")],
-        )
-
-    def _upload_form(self, token):
-        html = """<!DOCTYPE html><html><body>
-<h1>Send a file</h1>
-<form method="post" enctype="multipart/form-data"
-      action="/dms/link/%(token)s/upload">
-<input type="file" name="file" required/>
-<button type="submit">Send</button>
-</form></body></html>""" % {"token": escape(token)}
-        return request.make_response(
-            html,
             headers=[("Content-Type", "text/html; charset=utf-8"),
                      ("Cache-Control", "no-store")],
         )
@@ -334,7 +256,7 @@ class DmsPublicLinkController(http.Controller):
             })
         except Exception:  # noqa: BLE001 — the log must never break a request
             _logger.exception(
-                "dms_public_link: could not write access log for link %s",
+                "dms_filelink: could not write access log for link %s",
                 link.id,
             )
 

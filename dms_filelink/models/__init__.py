@@ -9,7 +9,9 @@
 
 from . import (
     dms_file,  # noqa: F401
-    dms_public_link,  # noqa: F401
-    dms_public_link_access,  # noqa: F401
-    dms_public_link_attempt,  # noqa: F401
+    filelink_folder,  # noqa: F401
+    public_link,  # noqa: F401
+    public_link_access,  # noqa: F401
+    public_link_attempt,  # noqa: F401
+    res_config_settings,  # noqa: F401
 )

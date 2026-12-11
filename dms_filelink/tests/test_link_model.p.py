@@ -10,7 +10,7 @@ from odoo.tests import tagged
 from .common import PublicLinkCase
 
 
-@tagged("post_install", "-at_install", "dms_public_link")
+@tagged("post_install", "-at_install", "dms_filelink")
 class TestLinkModel(PublicLinkCase):
 
     def test_1_1_model_installs_with_the_fields(self):
@@ -19,7 +19,7 @@ class TestLinkModel(PublicLinkCase):
         self.assertTrue(link.id)
         for field_name in (
             "token_hash", "resource_model", "resource_id", "password_hash",
-            "expires_at", "max_downloads", "download_count", "is_drop",
+            "expires_at", "max_downloads", "download_count",
             "delete_file_on_expiry", "created_by", "revoked_at",
         ):
             self.assertIn(field_name, link._fields)
