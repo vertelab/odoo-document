@@ -29,7 +29,7 @@
     "type": "module"
   },
   "cloud_file": {
-    "name": "DMS",
+    "name": "__MSG_extensionName__",
     "management_url": "options/options.html",
     "reuse_uploads": false
   },
