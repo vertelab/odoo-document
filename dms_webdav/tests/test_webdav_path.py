@@ -46,7 +46,15 @@ class TestWebdavPath(TransactionCase):
 
     @staticmethod
     def _b64encode(data):
+        """Return what dms.file.content expects for a raw payload.
+
+        18.0 and 19.0 store a Binary field as base64 bytes, so the helper
+        base64-encodes. 20.0 stores BinaryValue objects and rejects plain
+        bytes outright ("use BinaryValue instead of bytes"), so the payload
+        is wrapped instead. Same call sites either way.
+        """
         import base64
+
         return base64.b64encode(data)
 
     def test_resolve_storage(self):
