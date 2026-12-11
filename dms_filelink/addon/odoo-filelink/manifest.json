@@ -12,7 +12,8 @@
   },
   "permissions": [
     "storage",
-    "notifications"
+    "notifications",
+    "<all_urls>"
   ],
   "compose_action": {
     "default_icon": "icons/icon.svg",
