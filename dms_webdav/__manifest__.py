@@ -9,6 +9,13 @@
     "depends": ["dms", "web", "http_routing"],
     "data": [
         "security/ir.model.access.csv",
+        # Keep the DMS upload ceiling aligned with Odoo's own
+        # `web.max_file_upload_size`. Without this, a database whose Odoo
+        # limit is raised to 512 MB still rejects a 200 MB WebDAV upload at
+        # the DMS default of 25 MB -- a ceiling nobody set and nobody could
+        # see. See data/ir_config_parameter_data.xml. (Restored: 5d73db9
+        # edited only the generated manifest, so fa41dea's sync dropped it.)
+        "data/ir_config_parameter_data.xml",
     ],
     "installable": True,
     "application": False,

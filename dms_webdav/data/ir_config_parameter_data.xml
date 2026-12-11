@@ -22,5 +22,13 @@
             <field name="key">dms.binary_max_size</field>
             <field name="value">512</field>
         </record>
+        <!-- Preview thumbnails re-encode images on GET ?preview=1, which
+             costs CPU. On by default; a customer with many large photos can
+             set this to 0 to serve originals only. noupdate="1" so the
+             operator's choice survives an upgrade. -->
+        <record id="config_dms_webdav_preview_enabled" model="ir.config_parameter">
+            <field name="key">dms.webdav.preview_enabled</field>
+            <field name="value">1</field>
+        </record>
     </data>
 </odoo>
