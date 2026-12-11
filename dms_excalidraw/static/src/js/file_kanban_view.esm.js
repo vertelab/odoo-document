@@ -18,28 +18,51 @@
  * Upload is still available: DMS's own "Upload" button sits next to it and
  * is untouched.
  *
- * WHY A VIEW PATCH
- * ================
- * DMS's Files view has `js_class="file_kanban"` and its own
- * `buttonTemplate`. A `<header>` in the XML view is rejected by Odoo's
- * schema, and a server action with `binding_model_id` is never shown because
- * the view does not render the standard Action menu.
+ * ⚠️ WHY THIS MUST NOT PATCH `FileKanbanView.Controller`
+ * ======================================================
+ * `dms` exports `FileKanbanView` as a PLAIN OBJECT that spreads `kanbanView`:
+ *
+ *     export const FileKanbanView = {
+ *         ...kanbanView,
+ *         buttonTemplate: "dms.KanbanButtons",
+ *         Renderer: FileKanbanRenderer,
+ *     };
+ *
+ * So `FileKanbanView.Controller` IS `kanbanView.Controller` IS
+ * `KanbanController` — the class every kanban view in Odoo uses. Patching
+ * `FileKanbanView.Controller.prototype` therefore patched the GLOBAL kanban
+ * controller, and the "New" button on every kanban view — CRM leads,
+ * projects, contacts — opened the DMS "New document" wizard.
+ *
+ * Verified 2026-12-11 in the browser: clicking "New" on the CRM pipeline
+ * posted
+ *
+ *     {"action_id": "dms_excalidraw.action_new_document", ...}
+ *
+ * and opened `dms_excalidraw.view_dms_document_wizard_form`.
+ *
+ * THE FIX
+ * =======
+ * A subclass with its own prototype, registered as the `file_kanban`
+ * controller. Only the DMS Files view uses that class, so the override stays
+ * where it belongs.
  */
 
 import {FileKanbanView} from "@dms/js/views/file_kanban_view.esm";
-import {patch} from "@web/core/utils/patch";
+import {KanbanController} from "@web/views/kanban/kanban_controller";
 
-patch(FileKanbanView, {
-    // The template adds our "New document" button next to Scan/Upload and
-    // keeps Odoo's own "New" — see static/src/xml/kanban_buttons.xml.
-    buttonTemplate: "dms_excalidraw.KanbanButtons",
-});
-
-patch(FileKanbanView.Controller.prototype, {
+/**
+ * DMS's Files controller, with "New" opening the wizard.
+ *
+ * A subclass rather than a patch on the shared controller: see the note
+ * above. `KanbanController` is the base every kanban view uses, and patching
+ * its prototype leaks into all of them.
+ */
+export class FileKanbanController extends KanbanController {
     /**
      * @override
      *
-     * "New" now opens the wizard instead of the blank file form.
+     * "New" opens the wizard instead of the blank file form.
      *
      * The button in `web.KanbanView` is
      *   `t-on-click="() => this.createRecord()"`
@@ -62,7 +85,7 @@ patch(FileKanbanView.Controller.prototype, {
                     : {},
             }
         );
-    },
+    }
 
     /**
      * Return the directory id from the current domain, or false.
@@ -83,5 +106,15 @@ patch(FileKanbanView.Controller.prototype, {
             }
         }
         return false;
-    },
-});
+    }
+}
+
+// DMS already registered `file_kanban`, so this MUTATES that entry rather
+// than adding a second one — `registry.add` throws "Cannot add key ... it
+// already exists", which broke the whole web client (verified 2026-12-11).
+//
+// Mutating the view object is safe: it is DMS's own entry, and only the
+// Files view reads it. The controller is our subclass, NOT the shared
+// `KanbanController` — that is the whole point of this file.
+FileKanbanView.buttonTemplate = "dms_excalidraw.KanbanButtons";
+FileKanbanView.Controller = FileKanbanController;
