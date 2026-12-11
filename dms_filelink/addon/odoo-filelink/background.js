@@ -159,8 +159,8 @@ async function askPassword(login) {
 	const window = await browser.windows.create({
 		url: `${url}?login=${encodeURIComponent(login)}`,
 		type: "popup",
-		width: 440,
-		height: 300,
+		width: 460,
+		height: 380,
 	});
 
 	return new Promise((resolve, reject) => {
@@ -259,10 +259,28 @@ async function uploadFile(account, fileInfo) {
 		browser.i18n.getMessage("notifUploadStarted", name),
 	);
 
+	// What IS `data`? A File, per the API docs — but a File whose size is 0
+	// here would explain "Empty file" on the server, and the size is the one
+	// thing the log must state.
+	console.info(
+		"odoo-filelink: uploading",
+		{ typeofData: typeof data, isFile: data instanceof File,
+		  dataName: data.name, dataSize: data.size, dataType: data.type,
+		  infoName: name },
+	);
+
+	// `data` is a File (the only supported format). Appending it WITHOUT a
+	// third argument: passing a filename re-wraps it, and in Thunderbird
+	// that produced an empty blob — the server answered "Empty file".
 	const form = new FormData();
-	form.append("file", data, name || data.name || "attachment");
+	form.append("file", data);
 	form.append("days", String(limits.days));
 	form.append("max_downloads", String(limits.maxDownloads));
+
+	// A File with no name would arrive as "blob"; name it only then.
+	if (!data.name && name) {
+		form.set("file", data, name);
+	}
 
 	const response = await fetch(`${settings.baseUrl}/dms/filelink/upload`, {
 		method: "POST",
