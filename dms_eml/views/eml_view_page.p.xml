@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!--
+        The .eml viewer page.
+
+        Plain HTML with inline CSS, like the Markdown page: the page is a
+        single reading view, and pulling in the backend asset bundle for it
+        would load menus, Owl and the whole web client for a page that shows
+        text.
+    -->
+    <template id="eml_view_page" name="Email viewer">
+        <html>
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <title t-esc="file_name" />
+                <style>
+                    :root { color-scheme: light dark; }
+                    body {
+                        margin: 0;
+                        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+                        line-height: 1.6;
+                        color: #212529;
+                        background: #fff;
+                    }
+                    .eml-header {
+                        position: sticky;
+                        top: 0;
+                        display: flex;
+                        align-items: center;
+                        gap: 0.75rem;
+                        height: 2.25rem;
+                        padding: 0 0.75rem;
+                        font-size: 0.8125rem;
+                        background: #f8f9fa;
+                        border-bottom: 1px solid #dee2e6;
+                    }
+                    .eml-header a { color: #1971c2; text-decoration: none; }
+                    .eml-header a:hover { text-decoration: underline; }
+                    .eml-header__name {
+                        flex: 1;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                        font-weight: 500;
+                        color: #212529;
+                    }
+                    .eml-body {
+                        max-width: 52rem;
+                        margin: 2rem auto 4rem;
+                        padding: 0 1.25rem;
+                    }
+                    .eml-fields {
+                        border-collapse: collapse;
+                        margin-bottom: 1.5rem;
+                        width: 100%;
+                    }
+                    .eml-fields th {
+                        text-align: left;
+                        vertical-align: top;
+                        padding: 0.25rem 0.75rem 0.25rem 0;
+                        white-space: nowrap;
+                        color: #495057;
+                        font-weight: 600;
+                    }
+                    .eml-fields td { padding: 0.25rem 0; }
+                    .eml-text {
+                        white-space: pre-wrap;
+                        word-wrap: break-word;
+                        background: #f8f9fa;
+                        padding: 1rem;
+                        border-radius: 0.375rem;
+                    }
+                    .eml-html { border: 1px solid #dee2e6; border-radius: 0.375rem; padding: 1rem; }
+                    .eml-attachments { margin-top: 2rem; }
+                    .eml-attachments h2 { font-size: 1.1rem; }
+                    .eml-attachments ul { list-style: none; padding: 0; }
+                    .eml-attachments li {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.75rem;
+                        padding: 0.4rem 0;
+                        border-bottom: 1px solid #e9ecef;
+                    }
+                    .eml-attachments form { margin: 0; }
+                    .eml-attachments button {
+                        font: inherit;
+                        font-size: 0.8125rem;
+                        padding: 0.25rem 0.75rem;
+                        border: 1px solid #1971c2;
+                        border-radius: 0.25rem;
+                        background: #fff;
+                        color: #1971c2;
+                        cursor: pointer;
+                    }
+                    .eml-attachments button:hover { background: #1971c2; color: #fff; }
+                </style>
+            </head>
+            <body>
+                <div class="eml-header">
+                    <a t-att-href="back_url" title="Back to the file in Odoo">
+                        &#8592; Back
+                    </a>
+                    <span class="eml-header__name" t-esc="file_name" />
+                </div>
+                <div class="eml-body">
+                    <table class="eml-fields" t-if="headers">
+                        <tr t-foreach="headers" t-as="header">
+                            <th t-esc="header[0]" />
+                            <td t-esc="header[1]" />
+                        </tr>
+                    </table>
+                    <div class="eml-html" t-if="body" t-out="body" />
+                    <pre class="eml-text" t-if="body_text" t-esc="body_text" />
+                    <div class="eml-attachments" t-if="attachments">
+                        <h2>Attachments</h2>
+                        <ul>
+                            <li t-foreach="attachments" t-as="attachment">
+                                <span t-esc="attachment['filename']" />
+                                <form
+                                    method="post"
+                                    t-att-action="'/dms_eml/save_attachment/%s' % file_id"
+                                >
+                                    <input type="hidden" name="attachment_index" t-att-value="attachment_index" />
+                                    <button type="submit">Save as document</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </body>
+        </html>
+    </template>
+
+    <template id="eml_error_page" name="Email viewer error">
+        <html>
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <title t-esc="file_name" />
+                <style>
+                    body {
+                        margin: 0;
+                        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+                        line-height: 1.6;
+                        color: #212529;
+                        background: #fff;
+                    }
+                    .eml-header {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.75rem;
+                        height: 2.25rem;
+                        padding: 0 0.75rem;
+                        font-size: 0.8125rem;
+                        background: #f8f9fa;
+                        border-bottom: 1px solid #dee2e6;
+                    }
+                    .eml-header a { color: #1971c2; text-decoration: none; }
+                    .eml-header__name { flex: 1; font-weight: 500; }
+                    .eml-error { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; }
+                    .eml-error p { color: #c92a2a; }
+                </style>
+            </head>
+            <body>
+                <div class="eml-header">
+                    <a t-att-href="back_url">&#8592; Back</a>
+                    <span class="eml-header__name" t-esc="file_name" />
+                </div>
+                <div class="eml-error">
+                    <h1>This file could not be read as an email</h1>
+                    <p t-esc="error" />
+                </div>
+            </body>
+        </html>
+    </template>
+</odoo>

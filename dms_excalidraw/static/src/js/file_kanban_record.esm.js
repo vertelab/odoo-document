@@ -138,6 +138,10 @@ patch(FileKanbanRecord.prototype, {
      *
      * `excalidraw` has exactly one editor; the office formats are resolved
      * from whichever backend module is installed (OFFICE_BACKENDS).
+     *
+     * `eml` has its own branch — a read-only viewer, not an office backend.
+     * It must never be in OFFICE_BACKENDS: a viewer competing there would
+     * either shadow the editor or be shadowed by it.
      */
     _capabilityFor(extension) {
         if (extension === "excalidraw") {
@@ -145,6 +149,14 @@ patch(FileKanbanRecord.prototype, {
                 {
                     field: "can_open_in_excalidraw",
                     method: "open_in_excalidraw_action",
+                },
+            ];
+        }
+        if (extension === "eml") {
+            return [
+                {
+                    field: "can_open_in_eml",
+                    method: "open_in_eml_action",
                 },
             ];
         }
