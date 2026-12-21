@@ -1,0 +1,8 @@
+dms_webdav/data/ir_config_parameter_data.xml
+dms_webdav/models/dms_webdav.py
+dms_webdav/models/dms_webdav_path.py
+dms_webdav/models/webdav_metadata_cache.py
+dms_webdav/security/ir.model.access.csv
+dms_webdav/static/description/index.html
+dms_webdav/tests/test_dotfile.py
+dms_webdav/tests/test_lock.py
