@@ -66,10 +66,19 @@ the URL.
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
     "version": "18.0.1.0.0",
-    "depends": ["dms", "collabora_odoo"],
+    "depends": ["dms", "dms_open", "collabora_odoo"],
     "data": [
         "views/dms_file_view.xml",
     ],
+    "assets": {
+        # This module's contribution to the dms_open capability registry: the
+        # office extension set with the `{can_open_in_collabora,
+        # open_in_collabora_action}` backend entry. It loads in the BACKEND
+        # because that is where the kanban click is resolved.
+        "web.assets_backend": [
+            "dms_collabora/static/src/js/register_collabora.js",
+        ],
+    },
     "license": "AGPL-3",
     "installable": True,
     "application": False,

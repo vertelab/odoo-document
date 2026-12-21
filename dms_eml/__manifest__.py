@@ -62,11 +62,22 @@ trap as `.xls`), editing an email, and rendering inline `cid:` images.
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
     "version": "18.0.1.0.0",
-    "depends": ["dms"],
+    "depends": ["dms", "dms_open"],
     "data": [
         "views/dms_file_view.xml",
         "views/eml_view_page.xml",
     ],
+    "assets": {
+        # This module's contribution to the dms_open capability registry: the
+        # `eml` extension and the `{can_open_in_eml, open_in_eml_action}` pair
+        # that opens the viewer. It loads in the BACKEND because that is where
+        # the kanban click is resolved. `dms_open`'s own manifest puts the
+        # registry in the same bundle, and its dependency on this module makes
+        # the registry load before this file.
+        "web.assets_backend": [
+            "dms_eml/static/src/js/register_eml.js",
+        ],
+    },
     "license": "AGPL-3",
     "installable": True,
     "application": False,
