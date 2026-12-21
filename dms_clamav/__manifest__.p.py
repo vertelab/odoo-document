@@ -4,11 +4,7 @@
 {
     "name": "DMS Antivirus (ClamAV)",
     "summary": "Scan every DMS file write with ClamAV before it is stored",
-    # #if VERSION >= "19.0"
     "version": "1.1.0",
-    # #else
-    "version": "18.0.1.1.0",
-    # #endif
     "category": "Document Management",
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",
