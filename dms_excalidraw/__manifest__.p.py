@@ -44,7 +44,7 @@ Refreshing it from the upstream catalogue is opt-in
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
     "version": "2.7.9",
-    "depends": ["dms", "dms_webdav"],
+    "depends": ["dms", "dms_open", "dms_webdav"],
     "data": [
         # #if VERSION < "20.0"
         # MUST come before anything that reads a directory: it repairs the
@@ -71,11 +71,17 @@ Refreshing it from the upstream catalogue is opt-in
         # #endif
     ],
     "assets": {
-        # The kanban record override must load in the BACKEND, where the
-        # kanban view lives — not in the whiteboard page's own bundle.
+        # The kanban record and controller overrides must load in the BACKEND,
+        # where the kanban view lives — not in the whiteboard page's own
+        # bundle.
+        #
+        # The click patch on the file icon is NOT here: `dms_open` owns the
+        # kanban click for every DMS format, and its registry is already in
+        # this bundle through its own manifest. This module contributes only
+        # its own format (`register_excalidraw.js`) to that registry.
         "web.assets_backend": [
             "dms_excalidraw/static/src/xml/kanban_buttons.xml",
-            "dms_excalidraw/static/src/js/file_kanban_record.esm.js",
+            "dms_excalidraw/static/src/js/register_excalidraw.js",
             "dms_excalidraw/static/src/js/file_kanban_view.esm.js",
         ],
     },

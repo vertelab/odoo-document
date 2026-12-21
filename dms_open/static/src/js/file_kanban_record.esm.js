@@ -20,13 +20,26 @@
  * WHY THIS IS NEEDED AT ALL
  * =========================
  * DMS opens its built-in preview when the icon is clicked. That preview
- * handles images, PDF, video and audio — and nothing else. For a
- * `.excalidraw` it shows a JSON dump; for `.docx` it shows nothing useful;
- * for `.md` it shows raw source.
+ * handles images, PDF, video and audio — and nothing else. For a `.excalidraw`
+ * it shows a JSON dump; for `.docx` it shows nothing useful; for `.md` it
+ * shows raw source.
  *
  * The icon is the obvious thing to click, so it should do the obvious thing:
  * open the editor that owns the format. Everything this module does not claim
  * falls through to `super`, so images, PDFs and video keep their behaviour.
+ *
+ * WHY THE TABLE IS A REGISTRY AND NOT A TABLE IN THIS FILE
+ * ========================================================
+ * This file used to live in `dms_excalidraw`, where it named every format any
+ * module had taught it — the office extensions, `eml`, the Collabora/Euro-
+ * Office preference list. A format module therefore only got its click
+ * because the whiteboard module happened to know its extension.
+ *
+ * It now lives in `dms_open`, which knows no format at all: it asks the
+ * registry (`registry.js`) which capabilities to try for an extension. A
+ * module that owns a format contributes its extension and its
+ * `{field, method}` pair from its own `static/src/js` — which never runs
+ * unless that module is installed, so an absent module contributes nothing.
  *
  * WHY A CAPABILITY TABLE AND NOT A ROUTE TABLE
  * ============================================
@@ -45,41 +58,7 @@
 import {FileKanbanRecord} from "@dms/js/views/file_kanban_record.esm";
 import {patch} from "@web/core/utils/patch";
 
-/**
- * Format → `{field, method}` on `dms.file`.
- *
- * `field` is the computed boolean the owning module declares; when the module
- * is not installed the field does not exist and the format is not offered.
- * `method` returns the action that opens the file (an `ir.actions.act_url`
- * for both current owners).
- *
- * Only formats whose editor is a separate page belong here. Images, PDFs,
- * video and audio are DMS's own preview and must keep falling through.
- */
-const OFFICE_EXTENSIONS = ["docx", "docxf", "xlsx", "pptx", "odt", "ods", "odp"];
-
-/**
- * Which backend serves the office formats, in order of preference.
- *
- * WHY A LIST AND NOT A SINGLE ENTRY
- * =================================
- * This table used to name `can_open_in_euro_office` directly for every office
- * extension. That is backend-agnostic in SHAPE but not in fact — replacing
- * Euro-Office with Collabora required editing this file, which is the same
- * defect the table was written to remove (a vendor hardcoded on the client).
- *
- * Now the extensions say "office", and the backend is whichever of these is
- * installed. Each entry names a capability field and an action method that
- * the owning module declares; an absent field means that module is not
- * installed, so the next one is tried.
- *
- * Adding a third backend is one line here, and it does not make this module
- * depend on any of them.
- */
-const OFFICE_BACKENDS = [
-    {field: "can_open_in_collabora", method: "open_in_collabora_action"},
-    {field: "can_open_in_euro_office", method: "open_in_euro_office_action"},
-];
+import {resolve} from "@dms_open/js/registry";
 
 /**
  * Return the extension of a file name, lower-case, without the dot.
@@ -93,9 +72,9 @@ patch(FileKanbanRecord.prototype, {
     /**
      * @override
      *
-     * Route a click on the icon to the format's own editor. Anything this
-     * module does not claim — including a format whose editor module is not
-     * installed — is left to DMS's preview.
+     * Route a click on the icon to the format's own editor. Anything no
+     * installed module registered — including a format whose editor module is
+     * not installed — is left to DMS's preview.
      */
     async onGlobalClick(ev) {
         if (!ev.target.closest(".o_kanban_dms_file_preview")) {
@@ -103,7 +82,7 @@ patch(FileKanbanRecord.prototype, {
         }
 
         const extension = extensionOf(this.props.record.data.name);
-        const capabilities = this._capabilityFor(extension);
+        const capabilities = resolve(extension);
         if (!capabilities.length) {
             return super.onGlobalClick(ev);
         }
@@ -131,39 +110,6 @@ patch(FileKanbanRecord.prototype, {
             return super.onGlobalClick(ev);
         }
         return this.env.services.action.doAction(action);
-    },
-
-    /**
-     * Return the capabilities to try for `extension`, in preference order.
-     *
-     * `excalidraw` has exactly one editor; the office formats are resolved
-     * from whichever backend module is installed (OFFICE_BACKENDS).
-     *
-     * `eml` has its own branch — a read-only viewer, not an office backend.
-     * It must never be in OFFICE_BACKENDS: a viewer competing there would
-     * either shadow the editor or be shadowed by it.
-     */
-    _capabilityFor(extension) {
-        if (extension === "excalidraw") {
-            return [
-                {
-                    field: "can_open_in_excalidraw",
-                    method: "open_in_excalidraw_action",
-                },
-            ];
-        }
-        if (extension === "eml") {
-            return [
-                {
-                    field: "can_open_in_eml",
-                    method: "open_in_eml_action",
-                },
-            ];
-        }
-        if (!OFFICE_EXTENSIONS.includes(extension)) {
-            return [];
-        }
-        return OFFICE_BACKENDS;
     },
 
     /**
