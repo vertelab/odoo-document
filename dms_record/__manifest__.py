@@ -21,7 +21,7 @@
 
 {
     'name': 'Document: DMS Record',
-    'version': '18.0.1.0.0',
+    'version': '1.0.0',
     'summary': 'Shared primitive: one DMS directory per record.',
     'description': '''
 DMS Record

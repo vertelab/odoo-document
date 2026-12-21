@@ -22,11 +22,7 @@ both to a shared prefix.
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
-    # #if VERSION >= "19.0"
     "version": "1.0.3",
-    # #else
-    "version": "18.0.1.0.3",
-    # #endif
     "depends": ["dms"],
     "external_dependencies": {"python": ["markdown"]},
     "data": [

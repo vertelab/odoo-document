@@ -4,11 +4,7 @@
 {
     "name": "DMS Mobile Capture",
     "summary": "Photograph a document straight into a DMS directory",
-    # #if VERSION >= "19.0"
     "version": "1.0.9",
-    # #else
-    "version": "18.0.1.0.9",
-    # #endif
     "category": "Document Management",
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",

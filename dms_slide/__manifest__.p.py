@@ -21,11 +21,7 @@
 
 {
     'name': 'Document: DMS Slides',
-    # #if VERSION >= "19.0"
     "version": "1.0.0",
-    # #else
-    "version": "18.0.1.0.0",
-    # #endif
     'summary': 'A document directory for every course and every lesson.',
     'description': '''
 Document: DMS Slides
