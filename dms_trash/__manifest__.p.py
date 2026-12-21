@@ -4,11 +4,7 @@
 {
     "name": "DMS Trash",
     "summary": "Soft delete with a per-directory retention delay",
-    # #if VERSION >= "19.0"
     "version": "1.0.0",
-    # #else
-    "version": "18.0.1.0.0",
-    # #endif
     "category": "Document Management",
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",

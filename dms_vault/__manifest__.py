@@ -4,7 +4,7 @@
 {
     "name": "DMS Vault",
     "summary": "Encrypt the bytes of a DMS directory before they reach storage",
-    "version": "18.0.1.0.0",
+    "version": "1.0.0",
     "category": "Document Management",
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",

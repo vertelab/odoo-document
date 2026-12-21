@@ -4,7 +4,7 @@
 {
     "name": "DMS OCA Fixes",
     "summary": "Three OCA/dms fixes as overrides instead of source patches",
-    "version": "18.0.1.0.0",
+    "version": "1.0.0",
     "category": "Document Management",
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",

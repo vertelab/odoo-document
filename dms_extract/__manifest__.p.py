@@ -1,11 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Document: Text Extraction',
-    # #if VERSION >= "19.0"
     "version": "1.2.2",
-    # #else
-    "version": "18.0.1.2.2",
-    # #endif
     'summary': 'Extract text from dms.file content into the OKF body',
     'category': 'Hidden',
     'author': 'Vertel Sverige AB',

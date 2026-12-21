@@ -55,7 +55,7 @@ at a time.
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
-    "version": "18.0.1.0.0",
+    "version": "1.0.0",
     "depends": ["dms"],
     "assets": {
         # The click patch must load in the BACKEND, where the kanban view

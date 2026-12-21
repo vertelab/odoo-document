@@ -4,7 +4,7 @@
 {
     "name": "DMS Filelink",
     "summary": "Public links, a drop for Filelink, and the add-on itself",
-    "version": "18.0.1.0.0",
+    "version": "1.0.0",
     "category": "Document Management",
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",

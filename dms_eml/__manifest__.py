@@ -61,7 +61,7 @@ trap as `.xls`), editing an email, and rendering inline `cid:` images.
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
-    "version": "18.0.1.0.0",
+    "version": "1.0.0",
     "depends": ["dms", "dms_open"],
     "data": [
         "views/dms_file_view.xml",

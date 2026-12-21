@@ -62,11 +62,7 @@ the sibling module `office_download_collabora` for the full reasoning.
     "author": "Vertel Sverige AB",
     "website": "https://vertel.se",
     "category": "Productivity/Documents",
-    # #if VERSION >= "19.0"
     "version": "1.0.0",
-    # #else
-    "version": "18.0.1.0.0",
-    # #endif
     "license": "AGPL-3",
     "depends": ["dms"],
     "data": [
